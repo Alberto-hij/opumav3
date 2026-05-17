@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GYAR — Modelo de Distribución Inteligente v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0F0E;--bg2:#111615;--bg3:#161D1B;
+  --surface:#1C2421;--surface2:#222C29;--surface3:#283230;
+  --border:#2A3530;--border2:#334039;--border3:#3D4D47;
+  --teal:#00C896;--teal2:#00A87E;--teal-dim:#00C89618;--teal-mid:#00C89635;
+  --amber:#F0A030;--amber-dim:#F0A03015;--amber-mid:#F0A03030;
+  --red:#E05050;--red-dim:#E0505015;--red-mid:#E0505030;
+  --blue:#4A9EFF;--blue-dim:#4A9EFF15;--blue-mid:#4A9EFF30;
+  --purple:#A78BFA;--purple-dim:#A78BFA15;
+  --text:#E8F0ED;--text2:#8FA89F;--text3:#4D6660;--text4:#334039;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+  --r:10px;--rl:16px;--rxl:22px;
+  --shadow:0 8px 32px rgba(0,0,0,.5);--shadow-sm:0 2px 12px rgba(0,0,0,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;overflow-x:hidden}
+::selection{background:var(--teal-mid);color:var(--teal)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── LAYOUT ── */
+.app{display:grid;grid-template-rows:auto auto 1fr;min-height:100vh;max-width:1280px;margin:0 auto;padding:0 28px}
+
+/* ── HEADER ── */
+.hdr{padding:28px 0 0;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.hdr h1{font-family:var(--font-head);font-size:23px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+.hdr h1 em{font-style:normal;color:var(--teal)}
+.hdr-meta{margin-top:5px;font-size:11px;color:var(--text3);font-family:var(--font-mono);display:flex;align-items:center;gap:8px}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--teal-mid)}60%{box-shadow:0 0 0 7px transparent}}
+.badges{display:flex;gap:7px;flex-wrap:wrap;flex-shrink:0}
+.badge{padding:4px 10px;border-radius:20px;font-size:10px;font-family:var(--font-mono);font-weight:500;border:1px solid;letter-spacing:.04em}
+.bt{background:var(--teal-dim);color:var(--teal);border-color:var(--teal-mid)}
+.ba{background:var(--amber-dim);color:var(--amber);border-color:var(--amber-mid)}
+
+/* ── NAV ── */
+.nav{padding:20px 0 0;display:flex;gap:3px;border-bottom:1px solid var(--border)}
+.nb{display:flex;align-items:center;gap:6px;padding:9px 15px;border:none;background:none;color:var(--text3);font-family:var(--font-body);font-size:12px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s;border-radius:var(--r) var(--r) 0 0;white-space:nowrap}
+.nb:hover{color:var(--text2);background:var(--surface)}
+.nb.active{color:var(--teal);border-bottom-color:var(--teal);background:var(--bg2)}
+.nb svg{width:13px;height:13px;flex-shrink:0}
+
+/* ── MAIN ── */
+.main{padding:24px 0 50px;animation:fi .22s ease}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── GRIDS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ga{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px}
+
+/* ── SECTION ── */
+.sec{margin-bottom:22px}
+.sl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);font-family:var(--font-mono);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px}
+.card-xs{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px;transition:.15s}
+.card-xs:hover{border-color:var(--border2);background:var(--surface2)}
+.card-click{cursor:pointer;transition:.15s}
+.card-click:hover{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-mid)}
+
+/* ── KPIs ── */
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi.ok::before{background:var(--teal)}.kpi.w::before{background:var(--amber)}.kpi.d::before{background:var(--red)}
+.kpi .kl{font-size:10px;color:var(--text3);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.kpi .kv{font-size:24px;font-weight:800;font-family:var(--font-head);line-height:1;margin-bottom:3px}
+.kpi.ok .kv{color:var(--teal)}.kpi.w .kv{color:var(--amber)}.kpi.d .kv{color:var(--red)}
+.kpi .ks{font-size:10px;color:var(--text3)}
+
+/* ── PILLS ── */
+.p{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600;font-family:var(--font-mono)}
+.pt{background:var(--teal-dim);color:var(--teal)}.pa{background:var(--amber-dim);color:var(--amber)}
+.pr{background:var(--red-dim);color:var(--red)}.pb{background:var(--blue-dim);color:var(--blue)}
+.pg{background:var(--surface3);color:var(--text3);border:1px solid var(--border2)}
+.pv{background:var(--purple-dim);color:var(--purple)}
+
+/* ── TABLE ── */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{padding:7px 11px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);font-family:var(--font-mono);border-bottom:1px solid var(--border)}
+.tbl td{padding:8px 11px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surface2);color:var(--text)}
+.mn{font-family:var(--font-mono);font-size:11px}
+
+/* ── BAR ── */
+.bt2{background:var(--bg2);border-radius:4px;height:6px;overflow:hidden;flex:1}
+.bf{height:100%;border-radius:4px;transition:width .5s}
+
+/* ── SLIDER ── */
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;border-radius:2px;background:var(--border2);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--teal);cursor:pointer;box-shadow:0 0 0 3px var(--teal-dim);transition:.1s}
+input[type=range]::-webkit-slider-thumb:hover{box-shadow:0 0 0 5px var(--teal-mid)}
+
+/* ── BUTTON ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:var(--r);border:1px solid var(--border2);background:var(--surface);color:var(--text2);font-family:var(--font-body);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--surface2);color:var(--text);border-color:var(--border3)}
+.btn-teal{background:var(--teal-dim);border-color:var(--teal-mid);color:var(--teal)}
+.btn-teal:hover{background:var(--teal-mid);color:#fff}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn-amber{background:var(--amber-dim);border-color:var(--amber-mid);color:var(--amber)}
+.btn-reset{background:var(--red-dim);border-color:var(--red-mid);color:var(--red)}
+.btn-reset:hover{background:var(--red-mid);color:#fff}
+
+/* ── FORMULA ── */
+.formula{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;font-family:var(--font-mono);font-size:12px;line-height:2;color:var(--text2);cursor:pointer;transition:.15s;position:relative}
+.formula:hover{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal-mid)}
+.formula .cm{color:var(--text3);font-size:11px}.formula .hl{color:var(--teal)}.formula .hl2{color:var(--amber)}
+.formula-hint{position:absolute;top:8px;right:10px;font-size:10px;color:var(--teal);font-family:var(--font-mono);opacity:.7}
+
+/* ── FLOW ── */
+.flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding-bottom:2px}
+.fs{flex:1;min-width:88px;background:var(--surface);border:1px solid var(--border);padding:9px 11px;text-align:center;font-size:11px}
+.fs:first-child{border-radius:var(--r) 0 0 var(--r)}.fs:last-child{border-radius:0 var(--r) var(--r) 0}
+.fs-n{font-size:9px;color:var(--text3);font-family:var(--font-mono);margin-bottom:3px}
+.fs-t{font-weight:700;font-size:11px;color:var(--text);font-family:var(--font-head);line-height:1.3}
+.fa{color:var(--text3);font-size:11px;padding:0 3px;flex-shrink:0}
+
+/* ── ALERT ── */
+.al{display:flex;gap:9px;padding:9px 12px;border-radius:var(--r);border:1px solid;margin-bottom:6px;font-size:12px}
+.al-r{background:var(--red-dim);border-color:var(--red-mid);color:#F09090}
+.al-a{background:var(--amber-dim);border-color:var(--amber-mid);color:#F0C070}
+.al-t{background:var(--teal-dim);border-color:var(--teal-mid);color:#60DDB0}
+.al-b{background:var(--blue-dim);border-color:var(--blue-mid);color:#90C8FF}
+.al .at{font-weight:600;font-family:var(--font-head);font-size:12px;margin-bottom:1px}
+.al .as{font-size:11px;opacity:.85;line-height:1.4}
+
+/* ── GESTOR CARD ── */
+.gc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 12px;transition:.15s}
+.gc:hover{border-color:var(--border2)}
+.gc-code{font-family:var(--font-mono);font-size:11px;color:var(--teal);font-weight:500;margin-bottom:7px}
+.gc-s{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:2px}
+.gc-s span{color:var(--text2);font-weight:500}
+
+/* ══════════════════════════════════════════
+   MODAL SYSTEM
+══════════════════════════════════════════ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);animation:fadeOv .2s ease}
+@keyframes fadeOv{from{opacity:0}to{opacity:1}}
+.modal-overlay.closing{animation:fadeOvOut .15s ease forwards}
+@keyframes fadeOvOut{from{opacity:1}to{opacity:0}}
+.modal-box{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rxl);width:100%;max-width:740px;max-height:88vh;display:flex;flex-direction:column;box-shadow:var(--shadow);animation:scaleIn .2s ease}
+@keyframes scaleIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal-box.modal-lg{max-width:920px}
+.modal-box.modal-xl{max-width:1100px}
+.modal-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 22px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-hdr h2{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--text);line-height:1.3}
+.modal-hdr .modal-sub{font-size:11px;color:var(--text3);margin-top:3px;font-family:var(--font-mono)}
+.modal-close{width:30px;height:30px;border-radius:50%;background:var(--surface);border:1px solid var(--border2);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;transition:.15s;line-height:1}
+.modal-close:hover{background:var(--surface2);color:var(--text)}
+.modal-body{padding:20px 22px;overflow-y:auto;flex:1}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-shrink:0}
+
+/* Scenario builder */
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.sce-left{display:flex;flex-direction:column;gap:14px}
+.sce-right{background:var(--bg);border-radius:var(--rl);padding:16px;border:1px solid var(--border)}
+.sce-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);font-family:var(--font-mono);margin-bottom:10px}
+.sce-formula{font-family:var(--font-mono);font-size:13px;line-height:2.1;padding:12px 14px;background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin-bottom:10px}
+.sce-formula .hl{color:var(--teal);font-weight:500}.sce-formula .hl2{color:var(--amber)}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.slider-row label{font-size:11px;color:var(--text3);min-width:120px;line-height:1.3}
+.slider-row .sv{font-family:var(--font-mono);font-size:12px;font-weight:500;color:var(--teal);min-width:36px;text-align:right}
+.exp-selector{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.exp-btn{padding:4px 10px;border-radius:20px;font-size:10px;font-family:var(--font-mono);border:1px solid var(--border2);background:var(--surface);color:var(--text3);cursor:pointer;transition:.13s}
+.exp-btn.active{background:var(--teal-dim);border-color:var(--teal-mid);color:var(--teal)}
+.score-display{text-align:center;padding:16px;background:var(--surface);border-radius:var(--r);border:1px solid var(--border);margin-bottom:10px}
+.score-big{font-size:48px;font-weight:800;font-family:var(--font-head);line-height:1}
+.score-label{font-size:11px;color:var(--text3);margin-top:4px}
+.score-breakdown{display:flex;flex-direction:column;gap:5px}
+.sb-row{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:5px 8px;border-radius:6px;background:var(--surface2)}
+.sb-row .sb-l{color:var(--text3)}.sb-row .sb-v{font-family:var(--font-mono);font-weight:500}
+.saved-scenarios{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.saved-sc{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:var(--r);background:var(--surface);border:1px solid var(--border);font-size:11px;cursor:pointer;transition:.13s}
+.saved-sc:hover{border-color:var(--teal-mid)}
+.saved-sc .sc-name{font-weight:500;color:var(--text)}
+.saved-sc .sc-score{font-family:var(--font-mono);color:var(--teal)}
+
+/* Phase modal */
+.phase-section{margin-bottom:18px}
+.phase-section h3{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--teal);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.phase-task{display:flex;gap:10px;padding:7px 10px;border-radius:var(--r);background:var(--surface);margin-bottom:5px;font-size:12px;border:1px solid var(--border)}
+.phase-task .pt-n{width:22px;height:22px;border-radius:50%;background:var(--teal-dim);color:var(--teal);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--font-mono)}
+.phase-task .pt-body .pt-t{font-weight:600;color:var(--text);margin-bottom:1px}
+.phase-task .pt-body .pt-d{color:var(--text3);font-size:11px;line-height:1.4}
+.deliverable{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;background:var(--teal-dim);border:1px solid var(--teal-mid);font-size:11px;color:var(--teal);margin-bottom:5px}
+.risk-item{display:flex;align-items:flex-start;gap:8px;padding:6px 10px;border-radius:6px;background:var(--amber-dim);border:1px solid var(--amber-mid);font-size:11px;color:var(--amber);margin-bottom:5px;line-height:1.4}
+
+/* Print area */
+@media print{
+  .modal-overlay{position:static;background:white;color:black}
+  .modal-box{max-height:none;box-shadow:none;border:none}
+  .modal-footer,.modal-close,.no-print{display:none!important}
+  body{background:white;color:black}
+}
+
+/* Scrollbar in modal */
+.modal-body::-webkit-scrollbar{width:4px}
+.modal-body::-webkit-scrollbar-thumb{background:var(--border2)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:720px){
+  .g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}
+  .scenario-grid{grid-template-columns:1fr}.nav{gap:2px}.nb{padding:7px 9px;font-size:11px}
+  .hdr{flex-direction:column}.app{padding:0 16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<div class="hdr">
+  <div>
+    <h1>GYAR — <em>Distribución</em> inteligente</h1>
+    <div class="hdr-meta"><span class="pulse"></span> Operación activa · 39 gestores · ~12.000 exp/día · umbral crítico 90 días</div>
+  </div>
+  <div class="badges" style="display:flex;align-items:center;gap:10px"><img src="data:image/jpeg;base64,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" alt="AE Logo" style="height:38px;width:auto;border-radius:4px;opacity:.92"><span class="badge bt">I Reto Cátedra OPPLUS-UMA</span><span class="badge ba">MVP v3.0</span></div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nb active" onclick="goTab('dashboard')" data-tab="dashboard">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+    Dashboard
+  </button>
+  <button class="nb" onclick="goTab('scoring')" data-tab="scoring">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8h6M5 5.5h3M5 10.5h4"/></svg>
+    Scoring [A]
+  </button>
+  <button class="nb" onclick="goTab('algoritmo')" data-tab="algoritmo">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="3" r="1.5"/><circle cx="3" cy="13" r="1.5"/><circle cx="13" cy="13" r="1.5"/><path d="M8 4.5v3M8 7.5L3 11.5M8 7.5L13 11.5"/></svg>
+    Algoritmo [B]
+  </button>
+  <button class="nb" onclick="goTab('reactivaciones')" data-tab="reactivaciones">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 8A5 5 0 1 1 3.5 5"/><path d="M3 2l.5 3 3-.5"/></svg>
+    Reactivaciones [C]
+  </button>
+  <button class="nb" onclick="goTab('plan')" data-tab="plan">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14V5l6-3 6 3v9"/><path d="M6 14v-4h4v4"/></svg>
+    Plan MVP [E]
+  </button>
+  <button class="nb" onclick="goTab('lean')" data-tab="lean">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14l3-3 3 3 3-6 3 2"/><circle cx="14" cy="3" r="1.5"/></svg>
+    Lean [F]
+  </button>
+  <button class="nb" onclick="goTab('forecast')" data-tab="forecast">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12l3-4 3 2 3-5 3 3"/><path d="M2 14h12"/></svg>
+    Forecast [G]
+  </button>
+  <button class="nb" onclick="goTab('kpis')" data-tab="kpis">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/></svg>
+    KPIs Reto [H]
+  </button>
+</nav>
+
+<main class="main" id="main"></main>
+</div>
+
+<!-- ══════════════ MODAL SYSTEM ══════════════ -->
+<div id="modal-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════
+const DEFAULT_WEIGHTS = {w1:40,w2:25,w3:20,w4:15};
+let weights = {...DEFAULT_WEIGHTS};
+let scenarios = [];
+let activeScenarioExp = 0;
+
+const gestores = [
+  {code:'G-01',exp:301,dif:5.2,tramo:'31–60',pct:100,status:'ok'},
+  {code:'G-03',exp:298,dif:4.8,tramo:'1–30',pct:99,status:'ok'},
+  {code:'G-04',exp:287,dif:7.8,tramo:'61–90',pct:96,status:'w'},
+  {code:'G-07',exp:312,dif:8.4,tramo:'61–90',pct:104,status:'d'},
+  {code:'G-09',exp:295,dif:5.1,tramo:'31–60',pct:98,status:'ok'},
+  {code:'G-12',exp:278,dif:4.1,tramo:'1–30',pct:93,status:'ok'},
+  {code:'G-15',exp:303,dif:6.3,tramo:'31–60',pct:101,status:'ok'},
+  {code:'G-22',exp:291,dif:6.0,tramo:'31–60',pct:97,status:'ok'},
+];
+
+const expData = [
+  {id:'EXP-001',gest:'G-07',dias:87,tramo:'61–90',importe:18400,reactiv:2,pbase:9},
+  {id:'EXP-042',gest:'G-04',dias:68,tramo:'61–90',importe:9200,reactiv:3,pbase:8},
+  {id:'EXP-117',gest:'G-15',dias:45,tramo:'31–60',importe:22000,reactiv:1,pbase:7},
+  {id:'EXP-203',gest:'G-01',dias:28,tramo:'1–30',importe:3100,reactiv:0,pbase:5},
+  {id:'EXP-389',gest:'G-09',dias:55,tramo:'31–60',importe:7600,reactiv:2,pbase:6},
+  {id:'EXP-501',gest:'G-04',dias:82,tramo:'61–90',importe:14200,reactiv:4,pbase:9},
+  {id:'EXP-612',gest:'G-12',dias:15,tramo:'1–30',importe:1800,reactiv:0,pbase:3},
+];
+
+const riesgos = [
+  {r:'Resistencia al cambio operativo',i:'Alto',p:'Media',m:'Piloto con gestores líderes + formación'},
+  {r:'Latencia en cálculo de scoring',i:'Medio',p:'Baja',m:'Precálculo nocturno, actualización incremental'},
+  {r:'Calibración incorrecta de pesos',i:'Alto',p:'Alta',m:'Ajuste iterativo 2 semanas con supervisión'},
+  {r:'Cumplimiento RGPD',i:'Crítico',p:'Media',m:'Anonimización + validación DPO Opplus'},
+  {r:'Dependencia sistemas legacy',i:'Medio',p:'Media',m:'Capa integración sin modificar TRANSMI/NEXA'},
+];
+
+// ═══════════════════════════════════════════════════
+// SCORING
+// ═══════════════════════════════════════════════════
+function calcScore(e, w1, w2, w3, w4) {
+  const W1=w1/100, W2=w2/100, W3=w3/100, W4=w4/100;
+  const u = e.dias>80?9.5:e.dias>60?7.5:e.dias>30?5.0:3.0;
+  const i = Math.min(10,(e.importe/25000)*10);
+  const c = Math.min(10,2+e.reactiv*2+(e.pbase>7?1.5:0));
+  const p = e.pbase;
+  return Math.round((W1*u+W2*i+W3*c+W4*p)*10)/10;
+}
+function getScoreColor(s){return s>=8?'var(--red)':s>=6?'var(--amber)':s>=4?'var(--blue)':'var(--text3)'}
+function scorePill(s){
+  if(s>=8)return'<span class="p pr">CRÍTICO</span>';
+  if(s>=6)return'<span class="p pa">ALTO</span>';
+  if(s>=4)return'<span class="p pb">MEDIO</span>';
+  return'<span class="p pg">ESTÁNDAR</span>';
+}
+function scoreLabel(s){
+  if(s>=8)return'CRÍTICO';if(s>=6)return'ALTO';if(s>=4)return'MEDIO';return'ESTÁNDAR';
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL SYSTEM
+// ═══════════════════════════════════════════════════
+function openModal(content, size='') {
+  const c = document.getElementById('modal-container');
+  c.innerHTML = `<div class="modal-overlay" id="mo" onclick="closeOnBg(event)">
+    <div class="modal-box ${size}" id="mb">${content}</div>
+  </div>`;
+}
+function closeModal() {
+  const mo = document.getElementById('mo');
+  if(!mo) return;
+  mo.classList.add('closing');
+  setTimeout(()=>{ document.getElementById('modal-container').innerHTML=''; },150);
+}
+function closeOnBg(e){ if(e.target.id==='mo') closeModal(); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+
+function mHdr(title, sub='', icon='') {
+  return `<div class="modal-hdr">
+    <div><h2>${icon?icon+' ':''} ${title}</h2>${sub?`<div class="modal-sub">${sub}</div>`:''}
+    </div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>`;
+}
+function mFooter(extraBtns='') {
+  return `<div class="modal-footer no-print">
+    ${extraBtns}
+    <button class="btn btn-sm" onclick="closeModal()">Cerrar</button>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: PSEUDOCODE
+// ═══════════════════════════════════════════════════
+function openPseudoModal() {
+  openModal(`
+  ${mHdr('Pseudocódigo — Explicación detallada','Algoritmo de distribución inteligente GYAR · Versión 1.0')}
+  <div class="modal-body">
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;font-family:var(--font-mono);font-size:12px;line-height:2.1;color:var(--text2);margin-bottom:18px">
+      <span style="color:var(--text3)">// PASO 1: Ingesta y scoring</span><br>
+      expedientes = <span style="color:var(--teal)">cargar_desde_TRANSMI()</span><br>
+      <span style="color:var(--teal)">para cada</span> e <span style="color:var(--teal)">en</span> expedientes:<br>
+      &nbsp;&nbsp;e.score = <span style="color:var(--amber)">calcular_S(e)</span><br>
+      &nbsp;&nbsp;e.tramo = <span style="color:var(--amber)">asignar_tramo</span>(e.dias_impago)<br><br>
+      <span style="color:var(--text3)">// PASO 2: Separar reactivaciones (cupo máx 8%)</span><br>
+      reactiv = <span style="color:var(--teal)">filtrar</span>(expedientes, reactivaciones &gt; 0)<br>
+      reactiv = <span style="color:var(--teal)">limitar</span>(reactiv, capacidad_total × 0.08)<br>
+      nuevos  = expedientes − reactiv<br><br>
+      <span style="color:var(--text3)">// PASO 3: Ordenar por score DESC, tramo DESC</span><br>
+      cola_global = <span style="color:var(--teal)">ordenar</span>(nuevos + reactiv, score DESC)<br><br>
+      <span style="color:var(--text3)">// PASO 4: Asignación equitativa por dificultad</span><br>
+      <span style="color:var(--teal)">para cada</span> gestor G <span style="color:var(--teal)">en</span> gestores [cuota=300]:<br>
+      &nbsp;&nbsp;G_min = gestor con <span style="color:var(--amber)">menor dificultad_media</span><br>
+      &nbsp;&nbsp;e = cola_global.<span style="color:var(--amber)">pop_next_para_tramo</span>(G_min)<br>
+      &nbsp;&nbsp;<span style="color:var(--teal)">asignar</span>(e, G_min); G_min.dificultad_media = <span style="color:var(--amber)">recalcular()</span>
+    </div>
+    ${[
+      {paso:'PASO 1 — Ingesta y scoring automático',color:'var(--teal)',detail:`Cada mañana, el sistema carga automáticamente los expedientes enviados por el banco vía TRANSMI. Para cada expediente se calcula la función S(e) = w₁·U(d) + w₂·I(m) + w₃·C(h) + w₄·P, obteniendo un score numérico entre 0 y 10. Este score reemplaza completamente la decisión manual de priorización. El tramo se asigna en función de los días de impago: 1–30 (contacto temprano), 31–60 (mayor precisión), 61–90 (riesgo crítico), >90 (mora). Este paso <strong style="color:var(--teal)">libera ~45 min/gestor/día</strong> de decisiones manuales.`},
+      {paso:'PASO 2 — Gestión del cupo de reactivaciones',color:'var(--amber)',detail:`Los expedientes con reactivaciones previas se separan en una cola específica. El cupo máximo es el 8% de la capacidad total diaria (~936 expedientes). Esta regla evita el colapso: sin límite, las reactivaciones pueden absorber toda la capacidad operativa, dejando sin gestión los expedientes nuevos de alto riesgo. Si el número de reactivaciones supera el cupo, el sistema prioriza las de mayor score y deriva el resto al día siguiente. La cola de reactivaciones tiene su propio sistema de escalado (ver pestaña [C]).`},
+      {paso:'PASO 3 — Cola global ordenada por score y tramo',color:'var(--blue)',detail:`Una vez puntuados y separados, todos los expedientes (nuevos + reactivaciones dentro del cupo) se unen en una única cola ordenada de forma descendente por score. En caso de empate de score, se aplican las reglas de desempate: 1) mayor días de impago, 2) mayor importe, 3) mayor número de reactivaciones, 4) prioridad base del sistema, 5) antigüedad del expediente. Esta cola es el input para el algoritmo de asignación.`},
+      {paso:'PASO 4 — Asignación equitativa por dificultad',color:'var(--purple)',detail:`El algoritmo asigna expedientes de la cola global a cada gestor siguiendo una lógica de equilibrio de dificultad, no solo de cantidad. En cada iteración, identifica el gestor con menor índice de dificultad media acumulada y le asigna el siguiente expediente apropiado para su tramo. Esto evita el problema de que algunos gestores acumulen solo expedientes fáciles y otros solo difíciles. La cuota diaria por gestor es de 300 expedientes (ajustable). Cuando un gestor completa su cuota, sale del ciclo. El excedente pasa a la cola del día siguiente. Este mecanismo <strong style="color:var(--purple)">garantiza equidad real, no solo equidad numérica</strong>.`},
+    ].map(p=>`
+    <div style="margin-bottom:14px;padding:12px 14px;background:var(--surface);border-radius:var(--r);border-left:3px solid ${p.color}">
+      <div style="font-size:12px;font-weight:700;color:${p.color};font-family:var(--font-head);margin-bottom:6px">${p.paso}</div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">${p.detail}</div>
+    </div>`).join('')}
+  </div>
+  ${mFooter()}
+  `,'modal-lg');
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: SCENARIO BUILDER
+// ═══════════════════════════════════════════════════
+function openScenarioModal() {
+  const defaultExp = expData[0];
+  openModal(`
+  ${mHdr('Constructor de escenarios — Scoring S(e)','Ajusta pesos y variables · Crea y compara escenarios antes de aplicar')}
+  <div class="modal-body">
+    <div class="scenario-grid">
+      <div class="sce-left">
+        <div>
+          <div class="sce-title">Expediente de prueba</div>
+          <div class="exp-selector" id="sc-exp-sel">
+            ${expData.map((e,i)=>`<button class="exp-btn${i===0?' active':''}" onclick="selectScExp(${i})">${e.id}</button>`).join('')}
+          </div>
+          <div id="sc-exp-info" style="font-size:11px;color:var(--text3);background:var(--surface);border-radius:var(--r);padding:8px 10px;font-family:var(--font-mono);line-height:1.8;margin-bottom:12px"></div>
+        </div>
+        <div>
+          <div class="sce-title">Pesos de la función S(e)</div>
+          ${[
+            {id:'sc-w1',label:'w₁ Urgencia temporal (U)',val:weights.w1},
+            {id:'sc-w2',label:'w₂ Impacto económico (I)',val:weights.w2},
+            {id:'sc-w3',label:'w₃ Complejidad historial (C)',val:weights.w3},
+            {id:'sc-w4',label:'w₄ Prioridad base (P)',val:weights.w4},
+          ].map(w=>`
+          <div class="slider-row">
+            <label>${w.label}</label>
+            <input type="range" id="${w.id}" min="0" max="100" value="${w.val}" oninput="updateScenario()">
+            <span class="sv" id="${w.id}v">${(w.val/100).toFixed(2)}</span>
+          </div>`).join('')}
+          <div style="display:flex;justify-content:space-between;padding:6px 10px;background:var(--bg);border-radius:var(--r);font-size:11px;margin-bottom:10px">
+            <span style="color:var(--text3)">Suma de pesos</span>
+            <span id="sc-sum" style="font-family:var(--font-mono);font-weight:600;color:var(--teal)">1.00</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-teal btn-sm" onclick="saveScenario()">💾 Guardar escenario</button>
+            <button class="btn btn-reset btn-sm" onclick="resetScenario()">↺ Restaurar defaults</button>
+          </div>
+        </div>
+        <div>
+          <div class="sce-title">Escenarios guardados</div>
+          <div id="sc-saved-list" style="max-height:140px;overflow-y:auto">
+            <div style="font-size:11px;color:var(--text3);font-style:italic">Sin escenarios guardados aún.</div>
+          </div>
+        </div>
+      </div>
+      <div class="sce-right">
+        <div class="sce-title">Score calculado en tiempo real</div>
+        <div class="score-display" id="sc-display">
+          <div class="score-big" id="sc-big" style="color:var(--teal)">—</div>
+          <div class="score-label" id="sc-slabel">Selecciona un expediente</div>
+        </div>
+        <div class="sce-title">Fórmula con valores actuales</div>
+        <div class="sce-formula" id="sc-formula-live">Selecciona un expediente para ver el cálculo detallado.</div>
+        <div class="sce-title" style="margin-top:10px">Desglose por componente</div>
+        <div class="score-breakdown" id="sc-breakdown"></div>
+        <div style="margin-top:12px;padding:10px 12px;background:var(--surface);border-radius:var(--r);font-size:11px;color:var(--text3);border:1px solid var(--border);line-height:1.6">
+          <strong style="color:var(--text2)">Interpretación operativa:</strong>
+          <div id="sc-interpretation" style="margin-top:3px">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  ${mFooter(`<button class="btn btn-teal btn-sm no-print" onclick="applyScenario()">✓ Aplicar al modelo principal</button>`)}
+  `,'modal-xl');
+  // Init
+  activeScenarioExp = 0;
+  updateScenario();
+}
+
+function selectScExp(i) {
+  activeScenarioExp = i;
+  document.querySelectorAll('.exp-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+  updateScenario();
+}
+
+function updateScenario() {
+  const w1=parseInt(document.getElementById('sc-w1')?.value||40);
+  const w2=parseInt(document.getElementById('sc-w2')?.value||25);
+  const w3=parseInt(document.getElementById('sc-w3')?.value||20);
+  const w4=parseInt(document.getElementById('sc-w4')?.value||15);
+  ['sc-w1','sc-w2','sc-w3','sc-w4'].forEach((id,i)=>{
+    const v=[w1,w2,w3,w4][i];
+    const el=document.getElementById(id+'v');
+    if(el) el.textContent=(v/100).toFixed(2);
+  });
+  const sum=(w1+w2+w3+w4)/100;
+  const se=document.getElementById('sc-sum');
+  if(se){se.textContent=sum.toFixed(2);se.style.color=Math.abs(sum-1)>0.05?'var(--amber)':'var(--teal)';}
+  const e=expData[activeScenarioExp];
+  const info=document.getElementById('sc-exp-info');
+  if(info) info.innerHTML=`Días: ${e.dias} · Tramo: ${e.tramo} · Importe: ${e.importe.toLocaleString()}€<br>Reactivaciones: ${e.reactiv} · Prioridad base: ${e.pbase} · Gestor: ${e.gest}`;
+  const W1=w1/100,W2=w2/100,W3=w3/100,W4=w4/100;
+  const u=e.dias>80?9.5:e.dias>60?7.5:e.dias>30?5.0:3.0;
+  const im=Math.min(10,(e.importe/25000)*10);
+  const c=Math.min(10,2+e.reactiv*2+(e.pbase>7?1.5:0));
+  const p=e.pbase;
+  const s=Math.round((W1*u+W2*im+W3*c+W4*p)*10)/10;
+  const color=getScoreColor(s);
+  const big=document.getElementById('sc-big');
+  if(big){big.textContent=s.toFixed(1);big.style.color=color;}
+  const sl=document.getElementById('sc-slabel');
+  if(sl) sl.innerHTML=`<span style="color:${color};font-weight:700">${scoreLabel(s)}</span> · ${e.id} · ${e.gest}`;
+  const fl=document.getElementById('sc-formula-live');
+  if(fl) fl.innerHTML=`<span class="hl">S(${e.id})</span> = ${W1.toFixed(2)}×<span class="hl2">${u.toFixed(1)}</span> + ${W2.toFixed(2)}×<span class="hl2">${im.toFixed(1)}</span> + ${W3.toFixed(2)}×<span class="hl2">${c.toFixed(1)}</span> + ${W4.toFixed(2)}×<span class="hl2">${p.toFixed(1)}</span><br>= <span class="hl" style="font-size:15px;font-weight:700">${s.toFixed(1)}</span> → ${scoreLabel(s)}`;
+  const bk=document.getElementById('sc-breakdown');
+  if(bk) bk.innerHTML=[
+    {l:'Urgencia temporal U(d)',raw:u,weighted:W1*u,w:W1},
+    {l:'Impacto económico I(m)',raw:im,weighted:W2*im,w:W2},
+    {l:'Complejidad historial C(h)',raw:c,weighted:W3*c,w:W3},
+    {l:'Prioridad base P',raw:p,weighted:W4*p,w:W4},
+  ].map(b=>`<div class="sb-row">
+    <span class="sb-l">${b.l}</span>
+    <span style="font-size:10px;color:var(--text3)">${b.raw.toFixed(1)} × ${b.w.toFixed(2)}</span>
+    <span class="sb-v" style="color:${b.weighted>2?'var(--teal)':'var(--text3)'}">${b.weighted.toFixed(2)}</span>
+  </div>`).join('');
+  const interp=document.getElementById('sc-interpretation');
+  if(interp){
+    const texts={
+      'CRÍTICO':'Gestión inmediata. Riesgo de mora en días. Asignar a gestor con menor carga actual en tramo 3.',
+      'ALTO':'Prioridad alta. Tramo 31–60, seguimiento intensivo requerido. Asignar gestor especializado.',
+      'MEDIO':'Gestión planificada. Tramo 1–30, ventana de actuación amplia. Cola estándar priorizada.',
+      'ESTÁNDAR':'Gestión normal. Sin urgencia temporal. Asignar según disponibilidad del gestor.'
+    };
+    interp.textContent=texts[scoreLabel(s)];
+    interp.style.color=color;
+  }
+}
+
+function saveScenario() {
+  const w1=parseInt(document.getElementById('sc-w1')?.value||40);
+  const w2=parseInt(document.getElementById('sc-w2')?.value||25);
+  const w3=parseInt(document.getElementById('sc-w3')?.value||20);
+  const w4=parseInt(document.getElementById('sc-w4')?.value||15);
+  const e=expData[activeScenarioExp];
+  const s=calcScore(e,w1,w2,w3,w4);
+  const n=scenarios.length+1;
+  scenarios.push({name:`Escenario ${n}`,w1,w2,w3,w4,score:s,exp:e.id});
+  renderSavedScenarios();
+}
+
+function renderSavedScenarios() {
+  const el=document.getElementById('sc-saved-list');
+  if(!el) return;
+  if(scenarios.length===0){el.innerHTML='<div style="font-size:11px;color:var(--text3);font-style:italic">Sin escenarios guardados aún.</div>';return;}
+  el.innerHTML=scenarios.map((sc,i)=>`
+  <div class="saved-sc" onclick="loadScenario(${i})">
+    <span class="sc-name">${sc.name} <span style="font-size:10px;color:var(--text3)">(${sc.exp})</span></span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:10px;color:var(--text3)">${(sc.w1/100).toFixed(2)}/${(sc.w2/100).toFixed(2)}/${(sc.w3/100).toFixed(2)}/${(sc.w4/100).toFixed(2)}</span>
+      <span class="sc-score">${sc.score.toFixed(1)}</span>
+      <button onclick="deleteScenario(event,${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:12px">✕</button>
+    </div>
+  </div>`).join('');
+}
+
+function loadScenario(i) {
+  const sc=scenarios[i];
+  ['sc-w1','sc-w2','sc-w3','sc-w4'].forEach((id,j)=>{
+    const el=document.getElementById(id);
+    if(el) el.value=[sc.w1,sc.w2,sc.w3,sc.w4][j];
+  });
+  updateScenario();
+}
+
+function deleteScenario(e,i) {
+  e.stopPropagation();
+  scenarios.splice(i,1);
+  renderSavedScenarios();
+}
+
+function resetScenario() {
+  ['sc-w1','sc-w2','sc-w3','sc-w4'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el) el.value=[DEFAULT_WEIGHTS.w1,DEFAULT_WEIGHTS.w2,DEFAULT_WEIGHTS.w3,DEFAULT_WEIGHTS.w4][i];
+  });
+  updateScenario();
+}
+
+function applyScenario() {
+  weights.w1=parseInt(document.getElementById('sc-w1')?.value||40);
+  weights.w2=parseInt(document.getElementById('sc-w2')?.value||25);
+  weights.w3=parseInt(document.getElementById('sc-w3')?.value||20);
+  weights.w4=parseInt(document.getElementById('sc-w4')?.value||15);
+  closeModal();
+  if(document.querySelector('.nb.active')?.dataset?.tab==='scoring'){
+    goTab('scoring');
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: TARGET VARIABLE
+// ═══════════════════════════════════════════════════
+function openTargetModal() {
+  openModal(`
+  ${mHdr('Target variable — Explicación detallada','Variable objetivo para el modelo ML supervisado GYAR')}
+  <div class="modal-body">
+    <div style="padding:12px 14px;background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r);margin-bottom:16px;font-size:12px;color:var(--teal);line-height:1.6">
+      <strong>Concepto clave:</strong> el target variable define qué aprende el modelo. Una elección incorrecta produce un modelo estadísticamente correcto pero operativamente inútil. Para GYAR existen tres candidatos viables con distintos compromisos.
+    </div>
+    ${[
+      {tag:'Recomendado fase 1',color:'var(--teal)',title:'T1 — Recuperación antes del día 60',type:'Clasificación binaria (0/1)',desc:`<strong>Definición:</strong> el expediente fue gestionado y resuelto favorablemente antes de alcanzar 60 días de impago. Es el target más directo porque está alineado con el KPI principal del reto.<br><br><strong>Cómo etiquetarlo:</strong> para cada expediente histórico, consultar en NEXA si existe registro de cierre/recuperación con fecha anterior a día 60. Si existe → 1 (éxito). Si no existe → 0 (fracaso o mora).<br><br><strong>Ventajas:</strong> binario y fácil de interpretar, directamente accionable, alta separabilidad de clases, probabilidades de salida del modelo son directamente scores de prioridad.<br><br><strong>Limitación principal:</strong> no distingue entre recuperar 100€ y recuperar 50.000€. Dos expedientes con distinto impacto económico reciben el mismo peso en el entrenamiento. Se mitiga en T2.`,pros:['Binario · fácil de etiquetar','Directamente alineado con KPI','Alta separabilidad de clases','Requiere historial > 6 meses']},
+      {tag:'Fase 2',color:'var(--amber)',title:'T2 — Importe recuperado (normalizado)',type:'Regresión continua [0–1]',desc:`<strong>Definición:</strong> fracción del importe de deuda efectivamente recuperada (importe_recuperado / importe_deuda). Valor entre 0 (nada recuperado) y 1 (100% recuperado).<br><br><strong>Por qué es más informativo:</strong> permite al modelo aprender que un expediente de 20.000€ recuperado al 60% vale más que uno de 1.000€ recuperado al 100%. Captura el valor económico real de cada gestión.<br><br><strong>Cuándo usar:</strong> cuando se disponga de datos históricos de importes recuperados en NEXA. Requiere que el sistema registre no solo si se cerró el expediente, sino cuánto se recuperó efectivamente.<br><br><strong>Complejidad añadida:</strong> requiere un modelo de regresión en lugar de clasificación. El output es un valor continuo que debe transformarse en un score [0–10]. Mayor ruido en los datos históricos.`,pros:['Continuo · mayor información','Captura valor económico real','Requiere regresión, no clasificación','Mayor ruido en datos']},
+      {tag:'Alternativa operativa',color:'var(--blue)',title:'T3 — Esfuerzo estimado (minutos de gestión)',type:'Regresión continua [minutos]',desc:`<strong>Definición:</strong> tiempo real invertido por el gestor en resolver completamente el expediente, desde asignación hasta cierre en NEXA.<br><br><strong>Para qué sirve:</strong> permite optimizar la carga real de trabajo, no solo la prioridad. Si el modelo puede predecir que un expediente tardará 45 minutos vs 5 minutos, el algoritmo de asignación puede crear colas de dificultad real equilibrada entre gestores.<br><br><strong>Condición de uso:</strong> requiere que NEXA registre tiempos de inicio y fin de gestión por expediente. Si este dato no está disponible, el target no puede calcularse.<br><br><strong>Uso combinado:</strong> T1 + T3 forman un sistema de doble objetivo: prioridad por urgencia (T1) + equidad de carga real (T3). Esta combinación captura exactamente el problema del reto.`,pros:['Optimiza capacidad real','Mejora equidad de carga','Requiere registro de tiempos en NEXA','Puede no estar disponible ahora']},
+    ].map(t=>`
+    <div style="margin-bottom:14px;border:1px solid var(--border2);border-radius:var(--rl);overflow:hidden">
+      <div style="background:${t.color}18;border-bottom:1px solid ${t.color}30;padding:10px 14px;display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <span style="font-size:10px;font-weight:700;color:${t.color};font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em;margin-right:10px">${t.tag}</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text);font-family:var(--font-head)">${t.title}</span>
+        </div>
+        <span style="font-size:10px;font-family:var(--font-mono);color:${t.color}">${t.type}</span>
+      </div>
+      <div style="padding:12px 14px">
+        <div style="font-size:12px;color:var(--text3);line-height:1.7;margin-bottom:10px">${t.desc}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">${t.pros.map(pro=>`<span style="padding:2px 8px;border-radius:10px;font-size:10px;font-family:var(--font-mono);background:${t.color}15;color:${t.color};border:1px solid ${t.color}25">${pro}</span>`).join('')}</div>
+      </div>
+    </div>`).join('')}
+    <div style="padding:10px 14px;background:var(--surface);border-radius:var(--r);font-size:11px;color:var(--text3);border-left:3px solid var(--teal)">
+      <strong style="color:var(--teal)">Estrategia recomendada GYAR:</strong> comenzar con T1 (clasificación binaria) en fase 1. Tras validar el modelo, añadir T2 como segunda cabeza del modelo o como modelo paralelo. T3 solo si NEXA registra tiempos. El target T1 requiere mínimo 10.000–15.000 expedientes etiquetados para un modelo fiable.
+    </div>
+  </div>
+  ${mFooter()}
+  `,'modal-lg');
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: ALGORITMO ML
+// ═══════════════════════════════════════════════════
+function openAlgoModal() {
+  openModal(`
+  ${mHdr('Algoritmo recomendado — Comparativa completa','Selección de modelo ML para scoring GYAR · Fase 1 explicable y auditable')}
+  <div class="modal-body">
+    <div style="padding:10px 14px;background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r);font-size:12px;color:var(--teal);margin-bottom:16px">
+      <strong>Criterio de selección:</strong> en contexto operativo regulado, el criterio no es solo AUC-ROC sino <strong>rendimiento + explicabilidad + facilidad de validación ante el equipo</strong>. Un modelo que nadie puede explicar no se despliega en producción.
+    </div>
+    ${[
+      {tag:'Recomendado',color:'var(--teal)',name:'XGBoost / LightGBM + SHAP values',type:'Gradient Boosted Trees',desc:`Aprende relaciones no lineales entre features (días impago × reactivaciones × importe) que las reglas simples no capturan. SHAP values nativos permiten explicar cada predicción individual: "este expediente tiene score 8.4 porque tiene 78 días (+2.1), 3 reactivaciones (+1.8) e importe alto (+0.9)". Tolerante a features faltantes y escalas distintas. Entrena en minutos con los volúmenes de GYAR (~12.000 exp/día × 6 meses = ~2M registros).`,rendimiento:'Alto',explicabilidad:'Alta (SHAP)',tiempo:'Minutos',pros:['SHAP values por expediente','Robusto a missing values','No requiere normalización','Feature importance nativa','Hiperparámetros bien documentados']},
+      {tag:'Baseline obligatorio',color:'var(--blue)',name:'Regresión logística (Lasso/Ridge)',type:'Modelo lineal regularizado',desc:`El mejor punto de partida para entender qué features importan. Coeficientes directamente interpretables: "cada día adicional de impago reduce 0.03 la probabilidad de recuperación". Sirve como benchmark: si XGBoost no supera a la regresión logística, el dataset probablemente tiene problemas de calidad o el feature engineering es insuficiente. Rápido, auditable y sin sorpresas.`,rendimiento:'Moderado',explicabilidad:'Máxima',tiempo:'Segundos',pros:['Coeficientes directamente legibles','Benchmark de comparación obligatorio','Máxima auditabilidad','Detecta problemas en el dataset']},
+      {tag:'Alternativa robusta',color:'var(--amber)',name:'Random Forest calibrado',type:'Ensamble de árboles (bagging)',desc:`Similar a XGBoost en rendimiento pero más estable con datasets pequeños. Las probabilidades de salida necesitan calibración (Platt scaling o isotonic regression) para ser usadas como scores. Feature importance disponible pero menos granular que SHAP. Buena opción si el equipo técnico es más familiar con scikit-learn que con XGBoost. Menor riesgo de overfitting en fase inicial.`,rendimiento:'Alto',explicabilidad:'Media',tiempo:'Minutos',pros:['Estable con datasets pequeños','Menos overfitting en fase inicial','Compatible con scikit-learn','Calibración de probabilidades necesaria']},
+    ].map(a=>`
+    <div style="margin-bottom:14px;border:1px solid ${a.color}30;border-radius:var(--rl);overflow:hidden;${a.tag==='Recomendado'?'border-color:'+a.color+';box-shadow:0 0 0 1px '+a.color+'30':''}">
+      <div style="background:${a.color}15;border-bottom:1px solid ${a.color}20;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:10px;font-weight:700;color:${a.color};font-family:var(--font-mono);background:${a.color}20;padding:2px 8px;border-radius:10px">${a.tag}</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text);font-family:var(--font-head)">${a.name}</span>
+        </div>
+        <span style="font-size:10px;color:var(--text3);font-family:var(--font-mono)">${a.type}</span>
+      </div>
+      <div style="padding:12px 14px">
+        <div style="font-size:12px;color:var(--text3);line-height:1.7;margin-bottom:10px">${a.desc}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+          ${[{l:'Rendimiento',v:a.rendimiento},{l:'Explicabilidad',v:a.explicabilidad},{l:'Tiempo entreno',v:a.tiempo}].map(m=>
+            `<div style="text-align:center;padding:7px;background:var(--surface);border-radius:var(--r)"><div style="font-size:10px;color:var(--text3);margin-bottom:2px">${m.l}</div><div style="font-size:12px;font-weight:600;color:${a.color}">${m.v}</div></div>`
+          ).join('')}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">${a.pros.map(pro=>`<span style="padding:2px 8px;border-radius:10px;font-size:10px;font-family:var(--font-mono);background:${a.color}12;color:${a.color};border:1px solid ${a.color}20">${pro}</span>`).join('')}</div>
+      </div>
+    </div>`).join('')}
+    <div style="padding:10px 14px;background:var(--red-dim);border-radius:var(--r);font-size:11px;color:var(--text2);border-left:3px solid var(--red)">
+      <strong style="color:var(--red)">Por qué NO redes neuronales en fase 1:</strong> sobredimensionadas para este problema, difícilmente auditables y requieren 10× más datos. El supervisor de operaciones debe poder entender por qué un expediente fue priorizado — SHAP + XGBoost lo permite, una red neuronal no.
+    </div>
+  </div>
+  ${mFooter()}
+  `,'modal-lg');
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: CARGA DE TRABAJO
+// ═══════════════════════════════════════════════════
+const cargasData = [
+  {n:1,color:'var(--teal)',title:'Eliminación de decisiones manuales de priorización',estimacion:'~45 min/día/gestor × 39 = 1.755 min = 1.0 carga',detail:`<strong>Situación actual:</strong> cada gestor debe revisar su bandeja de entrada y decidir manualmente qué expediente gestionar primero, evaluando días de impago, importe y urgencia. Este proceso consume entre 30 y 60 minutos diarios por gestor en decisiones repetitivas sin criterio unificado.<br><br><strong>Solución:</strong> el scoring automático S(e) calcula la prioridad de cada expediente antes de que el gestor abra su cola. La bandeja llega ya ordenada de mayor a menor urgencia. El gestor simplemente trabaja el primero de la lista.<br><br><strong>Impacto operativo:</strong> 1.755 minutos/día liberados = ~5,85 horas/día del equipo = 1 carga de trabajo completa. Adicionalmente, se elimina la variabilidad en los criterios de priorización entre gestores.`,kpi:'−30% tiempo de decisión individual',icono:'🎯'},
+  {n:2,color:'var(--amber)',title:'Reparto automático sin coordinación manual entre supervisores',estimacion:'~30 min/día en coordinación = 0.9 cargas',detail:`<strong>Situación actual:</strong> el supervisor destina tiempo diario a coordinar el reparto de expedientes entre gestores, equilibrar cargas, resolver conflictos de asignación y gestionar solicitudes de redistribución. Este proceso ocurre en el inicio de jornada y frecuentemente durante el día.<br><br><strong>Solución:</strong> el algoritmo de distribución genera automáticamente la asignación óptima considerando capacidad de cada gestor, especialización por tramo, índice de dificultad media acumulada y cupo de reactivaciones. El supervisor recibe el reparto hecho y solo debe validarlo o ajustarlo excepcionalmente.<br><br><strong>Impacto operativo:</strong> ~30 min/día de coordinación eliminados. El supervisor puede dedicar ese tiempo a gestión de alertas críticas y casos de mayor complejidad.`,kpi:'−80% tiempo de coordinación de reparto',icono:'⚖'},
+  {n:3,color:'var(--blue)',title:'Gestión de reactivaciones sin curación manual',estimacion:'~25 min/día = 0.7 cargas',detail:`<strong>Situación actual:</strong> las reactivaciones se mezclan con los expedientes nuevos en la bandeja general. Los gestores deben identificarlas, decidir su prioridad y gestionar el seguimiento de forma manual, sin información sistematizada del historial de intentos previos.<br><br><strong>Solución:</strong> la cola separada de reactivaciones con cupo del 8% y el sistema de escalado automático (1×→2×→3×→4×+) asigna cada reactivación a la categoría correcta, notifica al supervisor cuando corresponde y garantiza que no colapsen la capacidad.<br><br><strong>Impacto operativo:</strong> ~25 min/día de revisión manual eliminados. Las reactivaciones críticas (4ª+ vez) se detectan automáticamente y escalan sin intervención humana.`,kpi:'−100% revisión manual de reactivaciones',icono:'↻'},
+  {n:4,color:'var(--purple)',title:'Alertas automáticas vs revisión periódica manual del estado',estimacion:'~20 min/día = 0.6 cargas',detail:`<strong>Situación actual:</strong> el supervisor realiza revisiones periódicas del estado del equipo (expedientes pendientes, gestores atascados, casos próximos a mora) consultando manualmente los sistemas TRANSMI y NEXA, sin una vista consolidada ni alertas proactivas.<br><br><strong>Solución:</strong> el dashboard operativo con alertas automáticas detecta y notifica proactivamente: expedientes a menos de 5 días del umbral, gestores con desequilibrio de dificultad >1.5×, reactivaciones superando el cupo, y oportunidades de mejora. El supervisor actúa por excepción, no por revisión sistemática.<br><br><strong>Impacto operativo:</strong> ~20 min/día de revisiones manuales eliminadas. La velocidad de respuesta ante alertas críticas mejora de horas a minutos.`,kpi:'−100% revisiones manuales de estado',icono:'🔔'},
+  {n:5,color:'var(--red)',title:'Informes de cierre de jornada y seguimiento de KPIs',estimacion:'~15 min/día = 0.5 cargas',detail:`<strong>Situación actual:</strong> al cierre de jornada, el equipo de supervisión elabora manualmente informes de productividad, expedientes gestionados vs objetivo, incidencias del día y proyección para el día siguiente. Este proceso consume tiempo operativo valioso al final de la jornada cuando la presión es máxima.<br><br><strong>Solución:</strong> el dashboard genera automáticamente el resumen de cierre de jornada: expedientes gestionados/objetivo, productividad por gestor, alertas resueltas vs pendientes, proyección de cola para el día siguiente y expedientes en riesgo de mora. Exportable en un clic.<br><br><strong>Impacto operativo:</strong> ~15 min/día de elaboración manual de informes eliminados. El informe está disponible en tiempo real durante toda la jornada, no solo al cierre. Permite ajustes intraday si se detectan desviaciones.`,kpi:'Informes de cierre en tiempo real automáticos',icono:'📊'},
+];
+
+function openCargaModal(n) {
+  const c = cargasData[n-1];
+  openModal(`
+  ${mHdr(`Carga liberada #${c.n} — ${c.n===1?'1.0':c.n===2?'0.9':c.n===3?'0.7':c.n===4?'0.6':'0.5'} cargas/día`, c.estimacion)}
+  <div class="modal-body">
+    <div style="display:flex;gap:12px;align-items:flex-start;padding:14px;background:${c.color}12;border-radius:var(--r);border:1px solid ${c.color}25;margin-bottom:16px">
+      <span style="font-size:28px">${c.icono}</span>
+      <div>
+        <div style="font-size:14px;font-weight:700;color:${c.color};font-family:var(--font-head);margin-bottom:4px">${c.title}</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono)">${c.estimacion}</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:14px">${c.detail}</div>
+    <div style="padding:10px 14px;background:var(--surface);border-radius:var(--r);display:flex;align-items:center;gap:10px;border:1px solid ${c.color}30">
+      <span style="font-size:11px;color:var(--text3)">KPI de validación:</span>
+      <span style="font-size:12px;font-weight:600;color:${c.color};font-family:var(--font-mono)">${c.kpi}</span>
+    </div>
+  </div>
+  ${mFooter()}
+  `);
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: FASE 1 / FASE 2
+// ═══════════════════════════════════════════════════
+function openFase1Modal() {
+  openModal(`
+  ${mHdr('Plan de implementación detallado — Fase 1','Quick wins · Semanas 1–4 · Sin ML · Sin sustitución de sistemas')}
+  <div class="modal-body" id="fase1-print-area">
+    ${[
+      {sem:'Semana 1',color:'var(--teal)',title:'Setup operativo y línea base',tasks:[
+        {t:'Reunión de kick-off con equipo operativo',d:'Presentar el modelo a los 39 gestores y supervisores. Explicar el objetivo (liberar 4+ cargas), el mecanismo de scoring y los cambios en la cola de trabajo. Gestionar expectativas y recoger resistencias tempranas.'},
+        {t:'Auditoría de datos en TRANSMI y NEXA',d:'Verificar campos disponibles: días_impago, importe_deuda, prioridad_base, historial_gestiones, num_reactivaciones. Identificar campos con valores nulos o inconsistentes. Estimar cobertura de datos históricos (mínimo 3 meses atrás).'},
+        {t:'Definir KPIs de línea base',d:'Registrar durante 5 días los valores actuales de: % expedientes gestionados antes día 60, productividad real por gestor, tiempo de decisión manual estimado, número de expedientes que alcanzan mora por semana. Estos valores son el benchmark de comparación.'},
+        {t:'Diseñar el esquema de anonimización',d:'Verificar cumplimiento RGPD: identificar qué campos contienen datos personales, definir pseudonimización (código gestor en lugar de nombre), confirmar con DPO de Opplus que el dashboard no expone datos personales de deudores.'},
+      ],deliverables:['Documento de línea base KPIs firmado','Mapa de datos disponibles en TRANSMI/NEXA','Protocolo RGPD validado por DPO'],risks:['Resistencia del equipo operativo → mitigar con sesión de preguntas y respuestas']},
+      {sem:'Semana 2',color:'var(--teal)',title:'Implementación del scoring v1 (reglas)',tasks:[
+        {t:'Codificar la función S(e) con pesos iniciales',d:'Implementar S(e) = 0.40·U(d) + 0.25·I(m) + 0.20·C(h) + 0.15·P con los pesos por defecto. Generar un script de cálculo ejecutable sobre los ficheros de exportación de TRANSMI. Los pesos son ajustables desde la interfaz del dashboard.'},
+        {t:'Prueba piloto con datos históricos',d:'Ejecutar el scoring sobre los datos de la semana pasada y comparar el orden generado con la priorización real que hizo el equipo. Identificar discrepancias y ajustar pesos si hay desviaciones sistemáticas evidentes.'},
+        {t:'Configurar el cupo de reactivaciones (8%)',d:'Implementar la regla de límite: máximo 936 expedientes de reactivaciones por día (8% de 11.700). Definir el criterio de priorización interna cuando se excede el cupo: mayor score primero, luego mayor días de impago.'},
+        {t:'Validación con supervisor de operaciones',d:'Presentar 20 casos del piloto: mostrar al supervisor los 20 expedientes más prioritarios según el modelo. Contrastar con su criterio experto. Ajustar pesos si hay desacuerdo en más del 20% de los casos.'},
+      ],deliverables:['Script de scoring v1 funcional','Resultados de prueba piloto documentados','Pesos ajustados y validados por supervisor'],risks:['Datos de TRANSMI inconsistentes → implementar reglas de imputación de valores nulos']},
+      {sem:'Semana 3',color:'var(--amber)',title:'Dashboard MVP y despliegue en producción',tasks:[
+        {t:'Desplegar dashboard con KPIs básicos',d:'Activar la vista principal con los 8 KPIs operativos: expedientes entrantes, capacidad diaria, % antes día 60, próximos día 90, reactivaciones, productividad media, desequilibrio de carga y alertas activas. Alimentado por ficheros diarios de TRANSMI/NEXA.'},
+        {t:'Activar sistema de alertas automáticas',d:'Configurar las 4 alertas prioritarias: expedientes a <5 días del umbral (alerta roja), desequilibrio de dificultad >1.5× (alerta amber), reactivaciones >8% del cupo (alerta amber), y oportunidad de mejora por scoring (alerta azul).'},
+        {t:'Formación a gestores en nueva cola',d:'Sesión de 30 minutos por turno explicando cómo leer la nueva cola priorizada en NEXA. Los gestores deben entender que el orden no es aleatorio sino calculado por urgencia real. Proporcionar guía de referencia con los rangos de prioridad.'},
+        {t:'Activar cola priorizada en NEXA',d:'Implementar la ordenación automática de la bandeja de trabajo de cada gestor según el score calculado. Coordinar con el equipo técnico de NEXA para que la exportación del scoring se importe diariamente antes del inicio de jornada.'},
+      ],deliverables:['Dashboard operativo en producción','Cola priorizada activa en NEXA','Gestores formados y operativos'],risks:['Integración con NEXA puede requerir soporte técnico → reservar 2 días de buffer']},
+      {sem:'Semana 4',color:'var(--blue)',title:'Medición, calibración y cierre de quick wins',tasks:[
+        {t:'Medir KPIs vs línea base',d:'Comparar los valores actuales de todos los KPIs contra los registrados en la semana 1. Calcular: variación en % expedientes gestionados antes día 60, cambio en productividad por gestor, reducción de expedientes que alcanzan mora, estimación de cargas liberadas.'},
+        {t:'Calibración de pesos del scoring',d:'Con los resultados de la primera semana en producción, ajustar los pesos si los expedientes priorizados como CRÍTICO son efectivamente los más urgentes. El ajuste se hace comparando el score asignado vs el resultado real de la gestión.'},
+        {t:'Informe de resultados fase 1',d:'Elaborar documento ejecutivo con: KPIs antes/después, cargas liberadas estimadas, feedback del equipo operativo, incidencias técnicas detectadas, recomendaciones para fase 2. Presentar a dirección de Opplus y Cátedra UMA.'},
+        {t:'Decisión de continuación a fase 2',d:'Basándose en los resultados del informe, decidir si activar la fase 2 (ML supervisado). Criterio de entrada en fase 2: mínimo 2 KPIs mejorados significativamente y al menos 2 cargas liberadas confirmadas.'},
+      ],deliverables:['Informe de resultados fase 1','Decisión documentada sobre fase 2','Scoring v1 calibrado y estabilizado'],risks:['Si KPIs no mejoran → revisar calidad de datos antes de avanzar a fase 2']},
+    ].map(sem=>`
+    <div class="phase-section">
+      <h3 style="color:${sem.color}">${sem.sem} — ${sem.title}</h3>
+      ${sem.tasks.map((t,i)=>`
+      <div class="phase-task">
+        <div class="pt-n">${i+1}</div>
+        <div class="pt-body">
+          <div class="pt-t">${t.t}</div>
+          <div class="pt-d">${t.d}</div>
+        </div>
+      </div>`).join('')}
+      <div style="margin-top:8px">
+        <div style="font-size:10px;font-family:var(--font-mono);color:var(--text3);margin-bottom:5px">ENTREGABLES</div>
+        ${sem.deliverables.map(d=>`<div class="deliverable">✓ ${d}</div>`).join('')}
+      </div>
+      <div style="margin-top:6px">
+        <div style="font-size:10px;font-family:var(--font-mono);color:var(--text3);margin-bottom:5px">RIESGOS</div>
+        ${sem.risks.map(r=>`<div class="risk-item">⚠ ${r}</div>`).join('')}
+      </div>
+    </div>`).join('')}
+    <div style="padding:12px 14px;background:var(--surface);border-radius:var(--r);font-size:12px;color:var(--text3);border-top:2px solid var(--teal);margin-top:8px">
+      <strong style="color:var(--teal)">Recursos necesarios fase 1:</strong> 1 analista de datos (2 días/semana), 1 técnico NEXA (integración), coordinador operativo (validaciones diarias), equipo de gestores (formación 30 min).
+    </div>
+  </div>
+  ${mFooter(`
+    <button class="btn btn-sm btn-teal no-print" onclick="exportPDF('fase1-print-area','GYAR_Fase1_Implementacion')">📄 Exportar PDF</button>
+    <button class="btn btn-sm no-print" onclick="exportWord('fase1-print-area','GYAR_Fase1_Implementacion')">📝 Exportar Word</button>
+  `)}
+  `,'modal-xl');
+}
+
+function openFase2Modal() {
+  openModal(`
+  ${mHdr('Plan de automatización — Fase 2','ML supervisado · Meses 2–3 · Scoring v2 + integración profunda')}
+  <div class="modal-body" id="fase2-print-area">
+    ${[
+      {mes:'Mes 2 — Semanas 5–8',color:'var(--blue)',title:'Recolección, etiquetado y EDA',tasks:[
+        {t:'Etiquetado del dataset de entrenamiento',d:'Para cada expediente histórico disponible en NEXA, registrar el target T1: ¿fue recuperado antes del día 60? (1=sí, 0=no). El dataset mínimo es 10.000–15.000 expedientes etiquetados. Si hay histórico de más de 6 meses, mejor.'},
+        {t:'Feature engineering',d:'Crear las 15 features definidas: dias_impago, tramo_operativo, dias_umbral_90, dias_desde_ultima_gestion, importe_normalizado, ratio_dias_importe (interacción clave), velocidad_reactivacion, tasa_exito_gestor_historica, resultado_ultima_gestion (codificado), contactabilidad_historica, y score_reglas_v1 como feature adicional.'},
+        {t:'Análisis exploratorio (EDA)',d:'Distribuciones de features vs target: ¿los expedientes con alta urgencia tienen mayor tasa de recuperación? ¿el importe correlaciona con el éxito? Detectar valores atípicos, missing values sistemáticos y posible sesgo de selección en los datos históricos.'},
+        {t:'Split temporal del dataset',d:'CRÍTICO: nunca aleatorio. Train en meses 1–5, test en mes 6. Si se usa validación cruzada, debe ser temporal (TimeSeriesSplit). Mezclar datos de meses diferentes contamina el modelo con "datos del futuro".'},
+      ],deliverables:['Dataset etiquetado ≥10K expedientes','15 features calculadas y documentadas','EDA completado con visualizaciones'],risks:['Sesgo de selección en histórico → documentar y ajustar si es necesario']},
+      {mes:'Mes 2–3 — Semanas 9–12',color:'var(--purple)',title:'Entrenamiento y validación del modelo',tasks:[
+        {t:'Entrenar baseline: regresión logística',d:'Primer modelo: regresión logística con regularización L2. Objetivo: obtener AUC-ROC baseline, coeficientes por feature e identificar las variables más predictivas. Si XGBoost no supera este baseline en ≥5 pts de AUC, hay un problema de calidad de datos.'},
+        {t:'Entrenar modelo principal: XGBoost',d:'Configuración inicial: n_estimators=500, max_depth=6, learning_rate=0.05, subsample=0.8. Optimización de hiperparámetros con cross-validation temporal. Target: AUC-ROC ≥ 0.74 en test set. Calibrar probabilidades con CalibratedClassifierCV.'},
+        {t:'Calcular SHAP values para explicabilidad',d:'Para cada expediente del test set, calcular los SHAP values: cuánto contribuye cada feature al score final. Validar con el supervisor operativo que las features más influyentes tienen sentido operativo (días_impago debería liderar).'},
+        {t:'Comparar ML vs reglas (Versión A)',d:'El modelo ML solo pasa a producción si mejora ≥3 puntos porcentuales el KPI principal (% expedientes antes día 60) respecto a las reglas. Este es el criterio de aceptación no negociable.'},
+      ],deliverables:['Modelo XGBoost entrenado y validado','SHAP values documentados','Comparativa ML vs reglas con métricas'],risks:['AUC-ROC insuficiente → revisar feature engineering antes de reentrenar']},
+    ].map(sem=>`
+    <div class="phase-section">
+      <h3 style="color:${sem.color}">${sem.mes} — ${sem.title}</h3>
+      ${sem.tasks.map((t,i)=>`
+      <div class="phase-task">
+        <div class="pt-n" style="background:${sem.color}20;color:${sem.color}">${i+1}</div>
+        <div class="pt-body"><div class="pt-t">${t.t}</div><div class="pt-d">${t.d}</div></div>
+      </div>`).join('')}
+      <div style="margin-top:8px">
+        ${sem.deliverables.map(d=>`<div class="deliverable" style="background:${sem.color}12;border-color:${sem.color}30;color:${sem.color}">✓ ${d}</div>`).join('')}
+      </div>
+      <div style="margin-top:5px">
+        ${sem.risks.map(r=>`<div class="risk-item">⚠ ${r}</div>`).join('')}
+      </div>
+    </div>`).join('')}
+    <div style="padding:12px 14px;background:var(--surface);border-radius:var(--r);font-size:12px;color:var(--text3);border-top:2px solid var(--blue);margin-top:8px">
+      <strong style="color:var(--blue)">Criterio de paso a producción:</strong> el modelo ML no se despliega hasta que mejore ≥3 puntos porcentuales el KPI principal frente a las reglas actuales, con significancia estadística (p &lt; 0.05) en el A/B test con 20% de gestores durante mínimo 3 semanas.
+    </div>
+  </div>
+  ${mFooter(`
+    <button class="btn btn-sm btn-teal no-print" onclick="exportPDF('fase2-print-area','GYAR_Fase2_Automatizacion')">📄 Exportar PDF</button>
+    <button class="btn btn-sm no-print" onclick="exportWord('fase2-print-area','GYAR_Fase2_Automatizacion')">📝 Exportar Word</button>
+  `)}
+  `,'modal-xl');
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL: TIMELINE FASES
+// ═══════════════════════════════════════════════════
+const timelinePhases = [
+  {week:'Sem 1–2',title:'Setup',color:'var(--teal)',icon:'🔧',desc:'Configuración inicial, auditoría de datos y baseline KPIs',
+   content:[
+     {heading:'Objetivo de la fase',text:'Establecer la infraestructura básica y medir el estado actual de la operación antes de implementar ningún cambio. Sin línea base no hay posibilidad de medir mejora.'},
+     {heading:'Acciones detalladas',items:['Kick-off con 39 gestores y supervisores (2h) — presentar el reto y los cambios esperados','Auditoría de campos en TRANSMI: verificar disponibilidad de días_impago, importe, prioridad_base, historial','Auditoría de NEXA: verificar disponibilidad de historial de gestiones y reactivaciones','Medición de KPIs actuales durante 5 días hábiles: productividad, % antes día 60, expedientes en mora','Validación RGPD con DPO: pseudonimización de gestores, anonimización de deudores en dashboard','Configurar entorno técnico: acceso a ficheros TRANSMI, conexión a NEXA para exportaciones diarias']},
+     {heading:'Entregables',items:['Documento de línea base KPIs (firmado por dirección)','Mapa de datos disponibles con cobertura y calidad','Protocolo RGPD validado','Entorno técnico preparado']},
+     {heading:'Responsables',text:'Coordinador operativo (KPIs) · Analista de datos (auditoría) · DPO Opplus (RGPD) · IT (entorno técnico)'},
+   ]},
+  {week:'Sem 2–3',title:'Scoring v1',color:'var(--teal)',icon:'⚙',desc:'Implementación de reglas de negocio y cola priorizada',
+   content:[
+     {heading:'Objetivo de la fase',text:'Desplegar la función de scoring S(e) basada en reglas sin necesidad de ML. El scoring v1 es el motor del quick win y debe estar en producción antes de finalizar la semana 3.'},
+     {heading:'Acciones detalladas',items:['Codificar S(e) = 0.40·U + 0.25·I + 0.20·C + 0.15·P sobre ficheros de exportación TRANSMI','Prueba piloto con 3 días de datos históricos: comparar orden del modelo vs criterio experto','Ajuste de pesos inicial tras piloto (tolerancia: desacuerdo <20% en top 20 expedientes)','Implementar cupo de reactivaciones: máx 8% capacidad diaria (~936 exp/día)','Activar cola priorizada en NEXA: importación diaria del fichero de scores antes de las 8:00h','Formación gestores: sesión de 30 min por turno sobre la nueva lógica de la bandeja de trabajo']},
+     {heading:'Entregables',items:['Script de scoring v1 funcional y documentado','Resultados del piloto con análisis de desviaciones','Pesos validados por supervisor','Cola priorizada activa en producción']},
+     {heading:'Métricas de éxito',text:'≥80% de coincidencia entre top-20 del modelo y top-20 del supervisor · Cola operativa en NEXA sin incidencias técnicas'},
+   ]},
+  {week:'Sem 3–4',title:'Dashboard',color:'var(--teal)',icon:'📊',desc:'KPIs operativos, alertas automáticas y vista por gestor',
+   content:[
+     {heading:'Objetivo de la fase',text:'Activar el dashboard operativo que da visibilidad en tiempo real al supervisor sin necesidad de consultar TRANSMI o NEXA manualmente. Este es el componente que libera las cargas 4 y 5 (alertas y reporting).'},
+     {heading:'Acciones detalladas',items:['Desplegar vista principal: 8 KPIs operativos actualizados desde ficheros diarios','Activar 4 alertas automáticas: umbral 90 días, desequilibrio de carga, cupo reactivaciones, oportunidad de mejora','Configurar vista por gestor: productividad, dificultad media, tramo principal, % capacidad','Activar distribución por tramo con barras de progreso y semáforos de color','Implementar exportación del informe de cierre de jornada (1 clic → PDF)','Pruebas de usuario con supervisor: 1 semana de uso real con feedback diario']},
+     {heading:'Entregables',items:['Dashboard en producción (URL interna o fichero HTML)','Sistema de alertas operativo','Guía de uso para supervisor (1 página)','Informe de cierre automático configurado']},
+     {heading:'Dependencias',text:'Requiere que el scoring v1 esté en producción · Ficheros TRANSMI/NEXA accesibles diariamente'},
+   ]},
+  {week:'Mes 2',title:'ML v1',color:'var(--blue)',icon:'🤖',desc:'Etiquetado, feature engineering y entrenamiento inicial',
+   content:[
+     {heading:'Objetivo de la fase',text:'Construir el dataset de entrenamiento y entrenar el primer modelo ML supervisado. Esta fase no produce cambios en producción — es puramente de construcción y validación interna.'},
+     {heading:'Acciones detalladas',items:['Etiquetado de ≥10.000 expedientes históricos con target T1 (recuperado <día 60: sí/no)','Calcular las 15 features definidas para cada expediente etiquetado','EDA completo: distribuciones, correlaciones con target, missing values, valores atípicos','Split temporal: train en meses 1–5, test en mes 6 (NUNCA split aleatorio)','Entrenar baseline: regresión logística con L2 → obtener AUC-ROC benchmark','Entrenar XGBoost con tuning de hiperparámetros (n_estimators, max_depth, learning_rate)','Calcular SHAP values para validación de explicabilidad con supervisor operativo']},
+     {heading:'Criterio de paso',text:'AUC-ROC XGBoost ≥ 0.74 · AUC-ROC XGBoost > AUC-ROC logística + 5 pts · SHAP values validados como operativamente coherentes'},
+     {heading:'Entregables',items:['Modelo XGBoost v1 serializado (.pkl)','Notebook de EDA y métricas de validación','SHAP plot de las 10 features más influyentes','Comparativa scores ML vs reglas v1']},
+   ]},
+  {week:'Mes 3',title:'A/B test',color:'var(--amber)',icon:'⚗',desc:'20% gestores · Validación estadística · Criterios de corte',
+   content:[
+     {heading:'Objetivo de la fase',text:'Validar en producción real que el modelo ML supera a las reglas actuales con evidencia estadística suficiente. Solo se despliega el 100% si el A/B test concluye con resultado positivo.'},
+     {heading:'Diseño del experimento',items:['Unidad de aleatorización: gestor completo (no expediente individual — evita contaminación)','Grupo ML: 8 gestores (20%) · Grupo control (reglas): 31 gestores (80%)','Duración recogida de datos: ~28 días · Período maduración outcomes: 60 días adicionales','MDE (efecto mínimo detectable): +3 puntos porcentuales en % exp antes día 60','Potencia estadística: 80% · Nivel significancia: α = 5%','Métricas primarias: % exp antes día 60, expedientes en mora · Guardrails: productividad no cae, NPS interno no cae >10 pts']},
+     {heading:'Criterios de parada anticipada',items:['Éxito anticipado: estadística secuencial supera límite superior 3 días consecutivos','Daño confirmado: productividad grupo ML cae >10% vs control por 2 días consecutivos','Futilidad: al 70% del tiempo, mejora observada <50% del MDE esperado']},
+     {heading:'Entregables',items:['Informe estadístico del A/B test','Decisión documentada: desplegar / no desplegar / extender','Plan de rollout si resultado positivo']},
+   ]},
+  {week:'Mes 4',title:'Deploy',color:'var(--amber)',icon:'🚀',desc:'Rollout completo si test supera umbral · Feedback loop',
+   content:[
+     {heading:'Condición de entrada',text:'El A/B test ha concluido con resultado positivo: mejora ≥3 puntos porcentuales en KPI primario con p < 0.05. Sin esta condición, no se procede al deploy — las reglas v1 permanecen en producción.'},
+     {heading:'Plan de rollout gradual',items:['Semana 1: ampliar a 50% gestores (20 gestores ML, 19 control) · monitorización intensiva 5 días','Semana 2: si no hay incidencias, ampliar a 100% de gestores · desactivar grupo control','Semana 3–4: periodo de estabilización · ajuste fino de pesos si necesario · documentación final']},
+     {heading:'Feedback loop activo',items:['Reentrenamiento mensual con nuevos datos etiquetados (500–1000 expedientes nuevos/mes)','Monitor de degradación: si AUC-ROC en datos recientes cae >5 pts, rollback automático a reglas v1','Ajuste de pesos del scoring cada trimestre con validación del supervisor operativo','Dashboard de monitoreo del modelo: distribución de scores, drift de features, alertas de degradación']},
+     {heading:'Entregables finales',items:['Modelo ML en producción al 100%','Sistema de reentrenamiento automatizado','Documentación técnica completa para Opplus y Cátedra UMA','Informe ejecutivo de resultados del reto']},
+   ]},
+];
+
+function openPhaseModal(i) {
+  const ph = timelinePhases[i];
+  openModal(`
+  ${mHdr(`${ph.icon} ${ph.week} — ${ph.title}`, ph.desc)}
+  <div class="modal-body">
+    ${ph.content.map(sec=>`
+    <div class="phase-section">
+      <h3 style="color:${ph.color}">${sec.heading}</h3>
+      ${sec.text?`<p style="font-size:12px;color:var(--text3);line-height:1.7">${sec.text}</p>`:''}
+      ${sec.items?sec.items.map(item=>`
+      <div class="phase-task">
+        <div class="pt-n" style="background:${ph.color}20;color:${ph.color}">→</div>
+        <div class="pt-body"><div class="pt-d">${item}</div></div>
+      </div>`).join(''):''}
+    </div>`).join('')}
+  </div>
+  ${mFooter()}
+  `,'modal-lg');
+}
+
+// ═══════════════════════════════════════════════════
+// EXPORT HELPERS
+// ═══════════════════════════════════════════════════
+function exportPDF(id, name) {
+  const area = document.getElementById(id);
+  if(!area) return;
+  const w = window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>${name}</title>
+  <style>body{font-family:sans-serif;max-width:800px;margin:40px auto;color:#111;font-size:13px;line-height:1.6}
+  h2{font-size:18px;margin-bottom:8px}h3{font-size:14px;color:#0F6E56;margin:16px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+  .phase-task{display:flex;gap:8px;padding:6px 8px;background:#f8f9fa;border-radius:4px;margin-bottom:4px}
+  .pt-n{background:#e0f5ee;color:#0F6E56;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+  .pt-t{font-weight:600;margin-bottom:2px}.pt-d{color:#666;font-size:11px}
+  .deliverable{background:#e8f8f2;color:#0F6E56;padding:4px 8px;border-radius:3px;margin-bottom:3px;font-size:11px}
+  .risk-item{background:#fff8e8;color:#854F0B;padding:4px 8px;border-radius:3px;margin-bottom:3px;font-size:11px}
+  @media print{button{display:none}}</style></head><body>
+  <h2>${name.replace(/_/g,' ')}</h2><hr>
+  ${area.innerHTML}
+  <script>window.onload=function(){window.print()}<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+function exportWord(id, name) {
+  const area = document.getElementById(id);
+  if(!area) return;
+  const content = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><title>${name}</title></head><body style="font-family:Calibri,sans-serif;font-size:11pt;color:#000">${area.innerHTML}</body></html>`;
+  const blob = new Blob([content],{type:'application/msword'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url;a.download=name+'.doc';a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════
+// SIMDATA
+// ═══════════════════════════════════════════════════
+function simData(){
+  const exp=parseInt(document.getElementById('sim-exp')?.value||12000);
+  const gest=parseInt(document.getElementById('sim-gest')?.value||39);
+  const rp=parseInt(document.getElementById('sim-rp')?.value||7);
+  const cap=gest*300;
+  const reactiv=Math.round(exp*(rp/100));
+  const cupo=Math.min(reactiv,Math.round(cap*0.08));
+  const gestionados=Math.min(exp,cap);
+  const pendientes=Math.max(0,exp-cap);
+  ['sim-exp-v','sim-gest-v','sim-rp-v'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=[exp.toLocaleString(),gest,rp+'%'][i];
+  });
+  [['sim-cap-v',cap.toLocaleString()],['sim-react-v',cupo.toLocaleString()],['sim-gest-tot',gestionados.toLocaleString()],['sim-pend-v',pendientes.toLocaleString()]].forEach(([id,v])=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=v;
+  });
+  const pend=document.getElementById('sim-pend-v');
+  if(pend) pend.style.color=pendientes>500?'var(--red)':pendientes>0?'var(--amber)':'var(--teal)';
+}
+
+function recalcScoring(){
+  const w1=parseInt(document.getElementById('w1')?.value||weights.w1);
+  const w2=parseInt(document.getElementById('w2')?.value||weights.w2);
+  const w3=parseInt(document.getElementById('w3')?.value||weights.w3);
+  const w4=parseInt(document.getElementById('w4')?.value||weights.w4);
+  const sum=(w1+w2+w3+w4)/100;
+  ['w1','w2','w3','w4'].forEach((id,i)=>{
+    const v=[w1,w2,w3,w4][i];
+    const el=document.getElementById(id+'v');
+    if(el) el.textContent=(v/100).toFixed(2);
+  });
+  const se=document.getElementById('sum-w');
+  if(se){se.textContent=sum.toFixed(2);se.style.color=Math.abs(sum-1)>0.05?'var(--amber)':'var(--teal)';}
+  const tbody=document.getElementById('score-tbody');
+  if(!tbody) return;
+  tbody.innerHTML=expData.map(e=>{
+    const s=calcScore(e,w1,w2,w3,w4);
+    return `<tr>
+      <td class="mn">${e.id}</td>
+      <td class="mn" style="color:var(--teal)">${e.gest}</td>
+      <td>${e.dias}</td><td>${e.tramo}</td>
+      <td class="mn">${e.importe.toLocaleString()}€</td>
+      <td style="text-align:center">${e.reactiv}</td>
+      <td style="text-align:center">${e.pbase}</td>
+      <td><span style="font-family:var(--font-mono);font-weight:700;color:${getScoreColor(s)}">${s.toFixed(1)}</span></td>
+      <td>${scorePill(s)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function resetWeights(){
+  weights={...DEFAULT_WEIGHTS};
+  ['w1','w2','w3','w4'].forEach((id,i)=>{
+    const el=document.getElementById(id);
+    if(el) el.value=[DEFAULT_WEIGHTS.w1,DEFAULT_WEIGHTS.w2,DEFAULT_WEIGHTS.w3,DEFAULT_WEIGHTS.w4][i];
+  });
+  recalcScoring();
+}
+
+// ═══════════════════════════════════════════════════
+// TAB CONTENT
+// ═══════════════════════════════════════════════════
+const TABS = {
+
+dashboard: ()=>`
+<div class="sec">
+  <div class="sl">KPIs operativos — tiempo real</div>
+  <div class="g4">
+    <div class="kpi d"><div class="kl">Exp. entrantes</div><div class="kv">12.000</div><div class="ks">+300 vs ayer · gap estructural</div></div>
+    <div class="kpi ok"><div class="kl">Capacidad diaria</div><div class="kv">11.700</div><div class="ks">39 gestores × 300</div></div>
+    <div class="kpi ok"><div class="kl">% antes día 60</div><div class="kv">74%</div><div class="ks">objetivo ≥ 80%</div></div>
+    <div class="kpi d"><div class="kl">Próximos día 90</div><div class="kv">187</div><div class="ks">acción inmediata</div></div>
+    <div class="kpi w"><div class="kl">Reactivaciones hoy</div><div class="kv">890</div><div class="ks">7.4% del total</div></div>
+    <div class="kpi ok"><div class="kl">Productividad media</div><div class="kv">298</div><div class="ks">exp/gestor/día</div></div>
+    <div class="kpi w"><div class="kl">Desequilibrio carga</div><div class="kv">2.0×</div><div class="ks">G-07 vs media</div></div>
+    <div class="kpi w"><div class="kl">Alertas críticas</div><div class="kv">12</div><div class="ks">abiertas ahora</div></div>
+  </div>
+</div>
+<div class="g2">
+  <div class="sec">
+    <div class="sl">Distribución por tramo</div>
+    <div class="card">
+      ${[{l:'Tramo 1–30',n:5040,p:42,c:'var(--teal)'},{l:'Tramo 31–60',n:3960,p:33,c:'var(--amber)'},{l:'Tramo 61–90',n:2280,p:19,c:'var(--red)'},{l:'> 90 días',n:720,p:6,c:'#8B1A1A'}].map(t=>`
+      <div style="display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:10px;margin-bottom:10px;font-size:12px">
+        <span style="color:var(--text3);font-family:var(--font-mono)">${t.l}</span>
+        <div class="bt2"><div class="bf" style="width:${t.p}%;background:${t.c}"></div></div>
+        <span style="font-family:var(--font-mono);font-size:11px;color:${t.c};text-align:right">${t.n.toLocaleString()}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sl">Alertas activas</div>
+    <div class="al al-r"><span>⚠</span><div><div class="at">187 expedientes a menos de 5 días del umbral</div><div class="as">Riesgo mora inminente. Reasignación urgente tramo 3.</div></div></div>
+    <div class="al al-a"><span>⚡</span><div><div class="at">Desequilibrio dificultad — G-07 (8.4 vs media 5.6)</div><div class="as">Redistribuir 40 expedientes a G-12, G-15, G-22.</div></div></div>
+    <div class="al al-a"><span>↻</span><div><div class="at">Reactivaciones en límite (7.4% del cupo)</div><div class="as">Activar cola prioritaria separada.</div></div></div>
+    <div class="al al-t"><span>💡</span><div><div class="at">Scoring libera estimación de 5 cargas de trabajo</div><div class="as">+1.230 exp/día efectivos. +6 pts KPI.</div></div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Carga por gestor (muestra)</div>
+  <div class="ga">
+    ${gestores.map(g=>`<div class="gc">
+      <div class="gc-code">${g.code}</div>
+      <div class="gc-s">Expedientes <span>${g.exp}</span></div>
+      <div class="gc-s">Dificultad <span style="color:${g.dif>=8?'var(--red)':g.dif>=6?'var(--amber)':'var(--teal)'}">${g.dif.toFixed(1)}</span></div>
+      <div class="gc-s">Tramo <span>${g.tramo}</span></div>
+      <div style="margin-top:7px;display:flex;align-items:center;gap:6px">
+        <div class="bt2" style="flex:1"><div class="bf" style="width:${Math.min(110,g.pct)}%;background:${g.status==='ok'?'var(--teal)':g.status==='w'?'var(--amber)':'var(--red)'}"></div></div>
+        <span style="font-size:10px;font-family:var(--font-mono);color:var(--text3)">${g.pct}%</span>
+      </div>
+    </div>`).join('')}
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Flujo operativo — TRANSMI → scoring → NEXA</div>
+  <div class="flow">
+    ${['01·Entrada TRANSMI','02·Cálculo S(e)','03·Clasificación tramo','04·Cupo reactivaciones','05·Asignación gestores','06·Cola NEXA'].map((s,i)=>`
+    <div class="fs" style="${i===1||i===4?'border-color:var(--teal);background:var(--teal-dim)':''}">
+      <div class="fs-n" style="font-family:var(--font-mono)">${s.split('·')[0]}</div>
+      <div class="fs-t">${s.split('·')[1]}</div>
+    </div>${i<5?'<div class="fa">→</div>':''}`).join('')}
+  </div>
+</div>
+`,
+
+scoring: ()=>`
+<div class="sec">
+  <div class="sl">Función de scoring S(e) — pulsa para abrir constructor de escenarios</div>
+  <div class="formula card-click" onclick="openScenarioModal()">
+    <span class="formula-hint">▸ Abrir constructor de escenarios</span>
+    <span class="cm">// Versión A — Simple (reglas de negocio)</span><br>
+    <span class="hl">S(e)</span> = <span class="hl2">w₁</span>·U(d) + <span class="hl2">w₂</span>·I(m) + <span class="hl2">w₃</span>·C(h) + <span class="hl2">w₄</span>·P<br><br>
+    <span class="cm">// Pesos activos (ajustables en el constructor):</span><br>
+    w₁ = <span class="hl">${(weights.w1/100).toFixed(2)}</span> · Urgencia temporal &nbsp;&nbsp;&nbsp;U(d) = función por tramo [0–10]<br>
+    w₂ = <span class="hl">${(weights.w2/100).toFixed(2)}</span> · Impacto económico &nbsp;&nbsp;I(m) = importe normalizado [0–10]<br>
+    w₃ = <span class="hl">${(weights.w3/100).toFixed(2)}</span> · Complejidad historial &nbsp;C(h) = gestiones, intentos, reactivaciones<br>
+    w₄ = <span class="hl">${(weights.w4/100).toFixed(2)}</span> · Prioridad base sistema P &nbsp;&nbsp;= indicador Nácar/TRANSMI
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Pesos del modelo — ajusta aquí o en el constructor de escenarios</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        ${[{id:'w1',l:'w₁ Urgencia temporal (U)',v:weights.w1},{id:'w2',l:'w₂ Impacto económico (I)',v:weights.w2},{id:'w3',l:'w₃ Complejidad historial (C)',v:weights.w3},{id:'w4',l:'w₄ Prioridad base (P)',v:weights.w4}].map(w=>`
+        <div style="margin-bottom:13px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+            <span>${w.l}</span><span id="${w.id}v" style="font-family:var(--font-mono);color:var(--teal)">${(w.v/100).toFixed(2)}</span>
+          </div>
+          <input type="range" id="${w.id}" min="0" max="100" value="${w.v}" oninput="recalcScoring()">
+        </div>`).join('')}
+        <div style="display:flex;justify-content:space-between;padding:7px 10px;background:var(--bg);border-radius:var(--r);font-size:11px;margin-bottom:10px">
+          <span style="color:var(--text3)">Suma de pesos</span>
+          <span id="sum-w" style="font-family:var(--font-mono);font-weight:600;color:var(--teal)">1.00</span>
+        </div>
+        <button class="btn btn-reset btn-sm" onclick="resetWeights()">↺ Restaurar pesos iniciales</button>
+      </div>
+      <div>
+        <div style="margin-bottom:10px;font-size:11px;color:var(--text3)">Rangos de prioridad</div>
+        ${[{r:'8–10',l:'CRÍTICO',c:'var(--red)',d:'Tramo 61–90 · acción inmediata'},{r:'6–7.9',l:'ALTO',c:'var(--amber)',d:'Tramo 31–60 · gestión prioritaria'},{r:'4–5.9',l:'MEDIO',c:'var(--blue)',d:'Tramo 15–30 · seguimiento'},{r:'0–3.9',l:'ESTÁNDAR',c:'var(--text3)',d:'Tramo 1–14 · gestión normal'}].map(r=>`
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:${r.c}12;border-radius:var(--r);margin-bottom:6px;border:1px solid ${r.c}20">
+          <span style="font-family:var(--font-mono);font-size:17px;font-weight:800;color:${r.c};min-width:52px">${r.r}</span>
+          <div><div style="font-size:11px;font-weight:700;color:${r.c}">${r.l}</div><div style="font-size:10px;color:var(--text3)">${r.d}</div></div>
+        </div>`).join('')}
+        <div style="padding:8px 10px;background:var(--bg);border-radius:var(--r);font-size:10px;color:var(--text3);line-height:1.7;margin-top:4px">
+          <strong style="color:var(--text2)">Desempate:</strong> días impago → importe → reactivaciones → prioridad base → antigüedad
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Tabla scoring — expedientes sintéticos con ID gestor [EJEMPLO]</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Expediente</th><th>Gestor</th><th>Días</th><th>Tramo</th><th>Importe</th><th>Reactiv.</th><th>P.Base</th><th>Score</th><th>Prioridad</th></tr></thead>
+      <tbody id="score-tbody"></tbody>
+    </table>
+  </div>
+  <div style="margin-top:6px;font-size:10px;color:var(--text3);font-family:var(--font-mono)">* Datos sintéticos [EJEMPLO]. Gestores identificados por código. Sin datos personales reales.</div>
+</div>
+<div class="sec">
+  <div class="sl">Versión B — Score con ML supervisado</div>
+  <div class="g2">
+    <div class="card card-click" onclick="openTargetModal()" style="cursor:pointer">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--text);font-family:var(--font-head)">Target variable</span>
+        <span style="font-size:10px;color:var(--teal);font-family:var(--font-mono)">▸ Ver detalle</span>
+      </div>
+      <div style="padding:8px 10px;background:var(--teal-dim);border-radius:var(--r);border:1px solid var(--teal-mid);margin-bottom:7px">
+        <div style="font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px">T1 — Recuperación antes del día 60</div>
+        <div style="font-size:10px;color:var(--text3)">Binario · KPI primario · Fácil de etiquetar con histórico</div>
+      </div>
+      <div style="font-size:10px;color:var(--text3)">Alternativas: T2 importe recuperado · T3 esfuerzo en minutos</div>
+    </div>
+    <div class="card card-click" onclick="openAlgoModal()" style="cursor:pointer">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:700;color:var(--text);font-family:var(--font-head)">Algoritmo recomendado</span>
+        <span style="font-size:10px;color:var(--teal);font-family:var(--font-mono)">▸ Ver 3 opciones</span>
+      </div>
+      <div style="padding:8px 10px;background:var(--teal-dim);border-radius:var(--r);border:1px solid var(--teal-mid);margin-bottom:7px">
+        <div style="font-size:11px;font-weight:700;color:var(--teal);margin-bottom:2px">XGBoost + SHAP values</div>
+        <div style="font-size:10px;color:var(--text3)">Explicable · SHAP por expediente · Robusto · Minutos</div>
+      </div>
+      <div style="font-size:10px;color:var(--text3)">+ Regresión logística (baseline) · Random Forest (alternativa)</div>
+    </div>
+  </div>
+</div>`,
+
+algoritmo: ()=>`
+<div class="sec">
+  <div class="sl">Flujo de distribución diaria</div>
+  <div class="flow" style="margin-bottom:18px">
+    ${['01·Ingesta TRANSMI','02·Cálculo S(e)','03·Clasificación tramo','04·Cupo reactivaciones','05·Asignación equilibrada','06·Cola NEXA'].map((s,i)=>`
+    <div class="fs${i===1||i===4?' card-click':''}${i===1||i===4?' card-click':''}" style="${i===1||i===4?'border-color:var(--teal);background:var(--teal-dim);cursor:pointer':''}" ${i===1?'onclick="openPseudoModal()"':''}>
+      <div class="fs-n">${s.split('·')[0]}</div>
+      <div class="fs-t">${s.split('·')[1]}</div>
+      ${i===1?'<div style="font-size:9px;color:var(--teal);margin-top:2px">▸ ver detalle</div>':''}
+    </div>${i<5?'<div class="fa">→</div>':''}`).join('')}
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Pseudocódigo — pulsa para explicación detallada</div>
+  <div class="formula card-click" onclick="openPseudoModal()" style="cursor:pointer">
+    <span class="formula-hint">▸ Pulsa para explicación detallada</span>
+    <span class="cm">// PASO 1: Ingesta y scoring</span><br>
+    expedientes = <span class="hl">cargar_desde_TRANSMI()</span><br>
+    <span class="hl">para cada</span> e <span class="hl">en</span> expedientes:<br>
+    &nbsp;&nbsp;e.score = <span class="hl2">calcular_S(e)</span> &nbsp;<span class="cm">// S(e) definida en [A]</span><br>
+    &nbsp;&nbsp;e.tramo = <span class="hl2">asignar_tramo</span>(e.dias_impago)<br><br>
+    <span class="cm">// PASO 2: Separar reactivaciones (cupo máx 8%)</span><br>
+    reactiv = <span class="hl">filtrar</span>(expedientes, reactivaciones > 0)<br>
+    reactiv = <span class="hl">limitar</span>(reactiv, capacidad_total × 0.08)<br><br>
+    <span class="cm">// PASO 3: Ordenar por score DESC</span><br>
+    cola_global = <span class="hl">ordenar</span>(nuevos + reactiv, score DESC)<br><br>
+    <span class="cm">// PASO 4: Asignación equitativa por dificultad</span><br>
+    G_min = gestor con <span class="hl2">menor dificultad_media</span><br>
+    <span class="hl">asignar</span>(e, G_min); recalcular dificultad_media
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Reglas de asignación</div>
+  <table class="tbl">
+    <thead><tr><th>Condición</th><th>Acción</th><th>Objetivo</th></tr></thead>
+    <tbody>
+      ${[['Score ≥ 8 (CRÍTICO)','Asignar primero, cola urgente','Evitar mora'],['Días > 85','Asignación inmediata independiente de carga','Umbral 90 días'],['Reactivaciones > 8%','Limitar ingreso, activar cola separada','Anti-colapso'],['Dificultad gestor > 1.5× media','Desviar hacia gestores en mínimo','Equidad real'],['Cuota gestor completa','Cerrar cola, pasar excedente a mañana','Capacidad real'],['Importe > 15.000€','Score +0.5, flag alto impacto','Prioridad económica']].map(r=>`
+      <tr><td>${r[0]}</td><td style="color:var(--text)">${r[1]}</td><td style="color:var(--teal)">${r[2]}</td></tr>`).join('')}
+    </tbody>
+  </table>
+</div>
+<div class="sec">
+  <div class="sl">Simulador de reparto diario</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:14px">
+      ${[{id:'sim-exp',l:'Expedientes entrada',min:10000,max:15000,step:100,v:12000,ov:'sim-exp-v',dv:'12.000'},{id:'sim-gest',l:'Gestores disponibles',min:30,max:39,step:1,v:39,ov:'sim-gest-v',dv:'39'},{id:'sim-rp',l:'% reactivaciones',min:3,max:15,step:1,v:7,ov:'sim-rp-v',dv:'7%'}].map(s=>`
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+          <span>${s.l}</span><span id="${s.ov}" style="font-family:var(--font-mono);color:var(--teal)">${s.dv}</span>
+        </div>
+        <input type="range" id="${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.v}" oninput="simData()">
+      </div>`).join('')}
+    </div>
+    <div class="g4">
+      ${[{id:'sim-cap-v',l:'Capacidad total',v:'11.700',cls:'ok'},{id:'sim-react-v',l:'Cupo reactivaciones',v:'876',cls:'w'},{id:'sim-gest-tot',l:'Gestionados',v:'11.700',cls:'ok'},{id:'sim-pend-v',l:'Sin gestionar',v:'300',cls:'w'}].map(k=>
+        `<div class="kpi ${k.cls}"><div class="kl">${k.l}</div><div class="kv" id="${k.id}">${k.v}</div></div>`
+      ).join('')}
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Cargas de trabajo liberadas — pulsa cada caja para detalle</div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+    ${cargasData.map(c=>`
+    <div class="card-xs card-click" onclick="openCargaModal(${c.n})" style="border-color:${c.color}30;cursor:pointer">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+        <span style="font-size:20px;font-weight:800;color:${c.color};font-family:var(--font-head);line-height:1">${c.n}</span>
+        <span style="font-size:18px">${c.icono}</span>
+      </div>
+      <div style="font-size:11px;font-weight:600;color:${c.color};margin-bottom:3px;line-height:1.3;font-family:var(--font-head)">${c.title.split(' ').slice(0,4).join(' ')}…</div>
+      <div style="font-size:10px;color:var(--text3)">${c.estimacion.split('=')[1]?.trim()||c.estimacion}</div>
+      <div style="margin-top:6px;font-size:9px;color:${c.color};font-family:var(--font-mono)">▸ ver detalle</div>
+    </div>`).join('')}
+  </div>
+  <div style="margin-top:10px;padding:10px 14px;background:var(--teal-dim);border-radius:var(--r);display:flex;align-items:center;gap:12px;border:1px solid var(--teal-mid)">
+    <span style="font-size:28px;font-weight:800;color:var(--teal);font-family:var(--font-head)">5</span>
+    <div style="font-size:12px;color:var(--text2)">cargas de trabajo liberadas · estimación total: <span style="color:var(--teal);font-weight:700;font-family:var(--font-mono)">~3,75 cargas/día</span> equivalentes (+4 objetivo del reto superado)</div>
+  </div>
+</div>`,
+
+reactivaciones: ()=>`
+<div class="sec">
+  <div class="sl">Escalado por número de reactivaciones</div>
+  <div class="card">
+    ${[{n:'1×',l:'Reentrada normal ponderada · Score base',d:'Cola estándar sin modificación.',c:'var(--text3)',bg:'var(--surface)'},{n:'2×',l:'Score +1.0 · Flag en NEXA',d:'Asignar gestor con historial del expediente.',c:'var(--blue)',bg:'var(--blue-dim)'},{n:'3×',l:'Revisión específica · Gestor senior',d:'Notificación al supervisor. Protocolo diferenciado.',c:'var(--amber)',bg:'var(--amber-dim)'},{n:'4×+',l:'Alerta crítica · Protocolo especial',d:'Supervisor asume gestión directa. Escalado inmediato.',c:'var(--red)',bg:'var(--red-dim)'}].map(r=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:${r.bg};border-radius:var(--r);margin-bottom:6px;border:1px solid ${r.c}25">
+      <span style="font-family:var(--font-mono);font-size:20px;font-weight:800;color:${r.c};min-width:42px">${r.n}</span>
+      <div style="flex:1"><div style="font-size:12px;font-weight:700;color:${r.c};margin-bottom:2px">${r.l}</div><div style="font-size:10px;color:var(--text3)">${r.d}</div></div>
+    </div>`).join('')}
+  </div>
+</div>
+<div class="g2">
+  <div class="sec">
+    <div class="sl">Regla anti-colapso</div>
+    <div class="card">
+      ${[['Cupo máx.','8% de capacidad'],['Límite diario','936 expedientes'],['Cola separada','Sí — tag NEXA'],['Overflow','Cola día siguiente'],['Trigger alerta','> 8% dos días']].map(r=>`
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="color:var(--text3)">${r[0]}</span><span style="font-family:var(--font-mono);color:var(--text)">${r[1]}</span>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="sec">
+    <div class="sl">Alertas de reactivaciones</div>
+    <div class="al al-r"><span>⚠</span><div><div class="at">N reactivaciones + días > 80</div><div class="as">Asignación urgente. Protocolo crítico.</div></div></div>
+    <div class="al al-a"><span>💰</span><div><div class="at">Alto importe + baja contactabilidad</div><div class="as">Gestor especializado + flag supervisor.</div></div></div>
+    <div class="al al-a"><span>↻</span><div><div class="at">Velocidad reactivación alta</div><div class="as">Ratio reactiv/días elevado. Revisar causa.</div></div></div>
+    <div class="al al-b"><span>📊</span><div><div class="at">Capacidad > 7.5%</div><div class="as">Pre-alerta antes del límite del 8%.</div></div></div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Tabla de decisiones</div>
+  <div style="overflow-x:auto"><table class="tbl">
+    <thead><tr><th>Condición</th><th>Prioridad</th><th>Acción</th><th>Alerta</th></tr></thead>
+    <tbody>
+      ${[['1ª reactiv. + días < 30','<span class="p pg">Normal</span>','Cola estándar + ponderación','—'],['1ª reactiv. + días 31–60','<span class="p pb">Media</span>','Cola prioritaria tramo 2','Flag NEXA'],['2ª reactivación','<span class="p pa">Alta</span>','Score +1.0 · gestor historial','Notif. supervisor'],['3ª reactivación','<span class="p pa">Alta</span>','Revisión específica · senior','Alerta dashboard'],['4ª+ reactivación','<span class="p pr">Crítica</span>','Protocolo especial · supervisor','Alerta crítica'],['Días > 80 + reactiv.','<span class="p pr">Crítica</span>','Asignación urgente inmediata','Alerta crítica'],['Alto importe + baja contactab.','<span class="p pa">Alta</span>','Gestor especializado + flag','Alerta impacto']].map(r=>
+      `<tr><td>${r[0]}</td><td>${r[1]}</td><td style="color:var(--text)">${r[2]}</td><td style="color:var(--text3)">${r[3]}</td></tr>`).join('')}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="sec">
+  <div class="sl">Cómo las reactivaciones mejoran el modelo</div>
+  <div style="background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r);padding:10px 14px;font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:8px">
+    Cada reactivación es un dato de entrenamiento. Cuando un expediente se reactiva por 3ª vez, el sistema sabe que el score inicial fue insuficiente para desencadenar la gestión adecuada a tiempo. Este dato recalibra los pesos de <span style="color:var(--teal);font-family:var(--font-mono)">C(h)</span> (complejidad historial) en el siguiente ciclo semanal.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0">
+    ${[{n:'1',t:'Reactivación registrada',c:'var(--teal)'},{n:'2',t:'Score inicial revisado',c:'var(--amber)'},{n:'3',t:'Peso C(h) recalibrado',c:'var(--amber)'},{n:'4',t:'Próxima cola mejorada',c:'var(--teal)'}].map((s,i)=>`
+    <div style="background:${s.c}12;border:1px solid ${s.c}25;padding:9px 10px;text-align:center;${i===0?'border-radius:var(--r) 0 0 var(--r)':i===3?'border-radius:0 var(--r) var(--r) 0':''}">
+      <div style="font-size:16px;font-weight:800;font-family:var(--font-head);color:${s.c}">${s.n}</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:3px;line-height:1.4">${s.t}</div>
+    </div>`).join('')}
+  </div>
+</div>
+`,
+
+plan: ()=>`
+<div class="sec">
+  <div class="sl">Fases de implementación — pulsa cada fase para detalle completo</div>
+  <div class="g2">
+    <div class="card card-click" onclick="openFase1Modal()" style="border-top:2px solid var(--teal);cursor:pointer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:800;color:var(--teal);font-family:var(--font-head)">Fase 1 — Quick wins (sem 1–4)</div>
+        <span style="font-size:10px;color:var(--teal);font-family:var(--font-mono)">▸ Plan detallado + exportar</span>
+      </div>
+      ${['Scoring por reglas de negocio (sin ML)','Cola priorizada en NEXA por score','Cupo de reactivaciones (cap 8%)','Semáforo de riesgo por tramo','Dashboard básico con KPIs','Reparto por dificultad estimada','Alertas para expedientes > 80 días'].map(i=>`<div style="display:flex;gap:7px;font-size:11px;color:var(--text3);margin-bottom:4px;align-items:center"><span style="color:var(--teal)">✓</span>${i}</div>`).join('')}
+    </div>
+    <div class="card card-click" onclick="openFase2Modal()" style="border-top:2px solid var(--blue);cursor:pointer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:800;color:var(--blue);font-family:var(--font-head)">Fase 2 — Automatización (mes 2–3)</div>
+        <span style="font-size:10px;color:var(--blue);font-family:var(--font-mono)">▸ Plan ML + exportar</span>
+      </div>
+      ${['Integración profunda TRANSMI → NEXA','Modelo ML supervisado (scoring v2)','Predicción de recuperabilidad','Predicción de esfuerzo por expediente','Optimización dinámica intraday','Simulación de escenarios','Feedback loop automatizado'].map(i=>`<div style="display:flex;gap:7px;font-size:11px;color:var(--text3);margin-bottom:4px;align-items:center"><span style="color:var(--blue)">○</span>${i}</div>`).join('')}
+    </div>
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Línea de tiempo — pulsa cada hito para detalle completo</div>
+  <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px">
+    ${timelinePhases.map((ph,i)=>`
+    <div class="card-xs card-click" onclick="openPhaseModal(${i})" style="border-top:3px solid ${ph.color};cursor:pointer;padding:12px 10px">
+      <div style="font-size:18px;margin-bottom:5px">${ph.icon}</div>
+      <div style="font-size:9px;color:var(--text3);font-family:var(--font-mono);margin-bottom:2px">${ph.week}</div>
+      <div style="font-size:12px;font-weight:700;color:${ph.color};font-family:var(--font-head);margin-bottom:3px">${ph.title}</div>
+      <div style="font-size:10px;color:var(--text3);line-height:1.4">${ph.desc}</div>
+      <div style="margin-top:6px;font-size:9px;color:${ph.color};font-family:var(--font-mono)">▸ ver detalle</div>
+    </div>`).join('')}
+  </div>
+</div>
+<div class="sec">
+  <div class="sl">Tabla de riesgos</div>
+  <div style="overflow-x:auto"><table class="tbl">
+    <thead><tr><th>Riesgo</th><th>Impacto</th><th>Prob.</th><th>Mitigación</th></tr></thead>
+    <tbody>${riesgos.map(r=>{
+      const ic=r.i==='Crítico'?'pr':r.i==='Alto'?'pa':'pb';
+      const pc=r.p==='Alta'?'pr':r.p==='Media'?'pa':'pg';
+      return`<tr><td style="color:var(--text)">${r.r}</td><td><span class="p ${ic}">${r.i}</span></td><td><span class="p ${pc}">${r.p}</span></td><td style="color:var(--text3)">${r.m}</td></tr>`;
+    }).join('')}</tbody>
+  </table></div>
+</div>
+<div class="sec">
+  <div class="sl">Supuestos adoptados</div>
+  <div class="card" style="background:var(--bg)">
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;color:var(--text3)">
+      ${['Los pesos iniciales (0.40/0.25/0.20/0.15) requieren calibración con histórico real.','La capacidad de 300 exp/gestor/día es homogénea; varía en la práctica por tramo y complejidad.','El cupo del 8% de reactivaciones debe validarse con el equipo operativo real.','No se asume acceso directo a bases de datos TRANSMI/NEXA; modelo sobre ficheros de ingesta.','El dashboard es capa de visualización externa sin modificar sistemas legacy.','Período de calibración: 2 semanas antes de activar automatización completa.','Todos los datos de ejemplo son 100% sintéticos. Cumplimiento RGPD garantizado.'].map(s=>`
+      <div style="display:flex;gap:8px;align-items:flex-start;padding:5px 8px;background:var(--surface);border-radius:6px">
+        <span style="color:var(--teal);font-family:var(--font-mono);flex-shrink:0;font-size:10px">[S]</span>${s}
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Métricas de éxito del MVP — los 2 KPIs exactos del reto</div>
+  <div class="g4">
+    <div class="kpi ok"><div class="kl">% exp. antes día 60</div><div class="kv">80%</div><div class="ks">Actual 74% → objetivo v1 +6 pts</div></div>
+    <div class="kpi ok"><div class="kl">Productividad/gestor/día</div><div class="kv">+40</div><div class="ks">268 → 291 exp. efectivos</div></div>
+    <div class="kpi ok"><div class="kl">Cargas liberadas</div><div class="kv">5</div><div class="ks">Objetivo reto: ≥ 4 — superado</div></div>
+    <div class="kpi ok"><div class="kl">Tiempo decisión</div><div class="kv">−96%</div><div class="ks">45 min → &lt;2 min/gestor/día</div></div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Alineación con los 4 criterios de evaluación del reto</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Criterio del reto</th><th style="text-align:center">Peso</th><th>Cobertura Fase 1 (quick wins)</th><th>Cobertura Fase 2 (ML)</th></tr></thead>
+      <tbody>
+        <tr><td style="color:var(--teal);font-weight:600">Flujo operativo (Lean)</td><td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:var(--teal)">30%</td><td>VSM antes/después · 5 tipos muda eliminados · cola Lean priorizada · Kanban reactivaciones</td><td>Optimización dinámica intraday · heijunka automatizado</td></tr>
+        <tr style="background:var(--surface2)"><td style="color:var(--amber);font-weight:600">Modelo de decisión</td><td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:var(--amber)">30%</td><td>S(e) con 4 componentes · pseudocódigo · reglas asignación · política cuotas tramo</td><td>XGBoost + SHAP · A/B test estadístico · scoring auto-calibrado</td></tr>
+        <tr><td style="color:var(--blue);font-weight:600">Innovación</td><td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:var(--blue)">20%</td><td>Dashboard interactivo · forecast D+1 · constructor de escenarios · app 8 pestañas</td><td>ML supervisado · predicción recuperabilidad · reentrenamiento automático</td></tr>
+        <tr style="background:var(--surface2)"><td style="color:var(--purple);font-weight:600">Control y aprendizaje</td><td style="text-align:center;font-family:var(--font-mono);font-weight:700;color:var(--purple)">20%</td><td>Dashboard 16 KPIs · alertas proactivas · feedback loop semanal manual</td><td>Feedback loop automatizado · degradación detectada · rollback automático</td></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+`,
+};
+
+
+// ══════════════════════════════════════════════
+// TAB [F] — LEAN
+// ══════════════════════════════════════════════
+TABS.lean = () => `
+<div class="sec">
+  <div class="sl">Flujo operativo Lean — metodología aplicada a GYAR</div>
+  <div style="padding:10px 14px;background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.6">
+    <strong style="color:var(--teal)">Principio Lean aplicado:</strong> el problema de GYAR no es de capacidad sino de flujo. La operación genera los mismos desperdicios (muda) que Lean identifica en cualquier proceso de alto volumen. El modelo de distribución inteligente los elimina sistemáticamente aplicando herramientas Lean sin sustituir los sistemas existentes.
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">VSM — Mapa de flujo de valor antes/después · pulsa cada fila para detalle</div>
+  <div id="modal-vsm" style="display:none;background:rgba(0,0,0,.75);position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)">
+    <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rxl);width:100%;max-width:700px;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 8px 32px rgba(0,0,0,.5)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h3 id="vsm-title" style="font-size:14px;font-weight:700;color:var(--text);font-family:var(--font-head)"></h3>
+        <button onclick="document.getElementById('modal-vsm').style.display='none'" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px">✕</button>
+      </div>
+      <div id="vsm-body" style="font-size:12px;color:var(--text3);line-height:1.8"></div>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Actividad en el proceso</th><th>Estado actual</th><th>Muda (desperdicio)</th><th>Con modelo GYAR</th><th>Reducción</th></tr></thead>
+      <tbody>
+        ${[
+          {act:'Revisión manual de bandeja',antes:'45 min/gestor/día',muda:'Espera + Sobreproducción',despues:'< 2 min (cola ya ordenada)',red:'−96%',
+           detail:'En el estado actual, cada gestor abre su bandeja en NEXA y decide manualmente qué expediente atender primero evaluando días de impago, importe y urgencia de forma individual y sin criterio unificado. Esto es muda de sobreproducción (decisiones que el sistema debería tomar) y muda de espera (el expediente espera mientras el gestor decide). Con el scoring automático S(e), la bandeja llega ya ordenada. El gestor simplemente trabaja el primero de la lista. Tiempo de decisión: de 45 min a menos de 2 min.'},
+          {act:'Coordinación de reparto supervisor',antes:'30 min/día reunión + ajustes',muda:'Movimiento + Espera',despues:'0 min (algoritmo automático)',red:'−100%',
+           detail:'El supervisor dedica tiempo diario a coordinar el reparto entre gestores: reunión de inicio de jornada, ajustes durante el día, gestión de solicitudes de redistribución. Esto es muda de movimiento (traslado de información entre personas) y muda de espera (los gestores esperan la asignación). El algoritmo de distribución genera la asignación óptima automáticamente antes de las 8:00h. El supervisor solo interviene cuando el dashboard detecta una desviación.'},
+          {act:'Gestión manual de reactivaciones',antes:'25 min/día identificación + prioridad',muda:'Retrabajo + Defectos',despues:'Cola separada automática 8% cupo',red:'−88%',
+           detail:'Sin sistema de clasificación, las reactivaciones se mezclan con expedientes nuevos. El gestor debe recordar o buscar en NEXA qué expedientes tienen historial previo y qué significa ese historial. Esto es muda de retrabajo (volver a evaluar algo ya evaluado) y muda de defectos (errores de priorización por falta de contexto). La cola separada de reactivaciones con escalado automático (1×→4×+) y cupo del 8% elimina ambos desperdicios.'},
+          {act:'Revisión periódica de estado',antes:'20 min/día búsqueda manual en TRANSMI/NEXA',muda:'Espera + Movimiento',despues:'Alertas proactivas en dashboard',red:'−100%',
+           detail:'El supervisor consulta manualmente TRANSMI y NEXA de forma periódica para detectar expedientes próximos a mora, gestores atascados o incumplimiento de objetivos. Esta es la muda de movimiento más cara: no añade valor pero consume tiempo de un recurso escaso (el supervisor). El dashboard con alertas automáticas invierte el flujo: el sistema busca al supervisor cuando hay un problema, no al revés.'},
+          {act:'Informe de cierre de jornada',antes:'15 min/día elaboración manual',muda:'Sobreproducción',despues:'Exportación automática 1 clic',red:'−95%',
+           detail:'El informe diario de productividad, expedientes gestionados y proyección para mañana se elabora manualmente al final de la jornada cuando la presión es máxima. Esto es la muda de sobreproducción más identificable: trabajo administrativo que no gestiona ningún expediente. El dashboard genera el informe en tiempo real durante toda la jornada y permite exportarlo con un clic.'},
+          {act:'Decisión sin anticipar carga',antes:'Sin previsión — reactivo',muda:'Sobreproducción + Espera',despues:'Forecast D+1 con media móvil',red:'Proactivo',
+           detail:'La operación actual comienza cada día sin saber cuántos expedientes entrarán. El supervisor descubre el volumen real cuando llega el fichero de TRANSMI, y solo entonces puede ajustar la distribución de recursos. El módulo de forecasting en la pestaña [G] calcula la carga estimada del día siguiente basándose en la media de los últimos 5 días, alertando si se prevé exceso de capacidad o escasez antes de que ocurra.'},
+        ].map((r,i)=>`<tr style="cursor:pointer" onclick="openVSM('${r.act}','${r.detail.replace(/'/g,'&#39;')}')">
+          <td style="color:var(--text);font-weight:500">${r.act}</td>
+          <td style="color:var(--red);font-family:var(--font-mono)">${r.antes}</td>
+          <td><span style="font-size:10px;padding:2px 7px;border-radius:10px;background:var(--amber-dim);color:var(--amber);font-weight:600">${r.muda}</span></td>
+          <td style="color:var(--teal)">${r.despues}</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:${r.red.includes('−')||r.red==='Proactivo'?'var(--teal)':'var(--amber)'}">${r.red}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div style="margin-top:6px;font-size:10px;color:var(--text3)">* Pulsa cualquier fila para ver el detalle del desperdicio y cómo se elimina</div>
+</div>
+
+<div class="sec">
+  <div class="sl">Los 8 desperdicios Lean (muda) identificados en GYAR</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+    ${[
+      {n:'Espera',ico:'⏳',color:'var(--amber)',present:true,desc:'Gestores esperando asignación · Expedientes esperando priorización'},
+      {n:'Retrabajo',ico:'↩',color:'var(--red)',present:true,desc:'Re-evaluar expedientes ya valorados · Revisitar reactivaciones sin contexto'},
+      {n:'Sobreproducción',ico:'📋',color:'var(--amber)',present:true,desc:'Decisiones de priorización que debería hacer el sistema'},
+      {n:'Movimiento',ico:'↕',color:'var(--amber)',present:true,desc:'Coordinación verbal entre supervisor y gestores · Consultas manuales a TRANSMI'},
+      {n:'Defectos',ico:'⚠',color:'var(--red)',present:true,desc:'Expedientes críticos gestionados tarde · Mora evitable'},
+      {n:'Inventario',ico:'📦',color:'var(--text3)',present:false,desc:'Cola de expedientes pendientes sin priorizar · Gap estructural 300/día'},
+      {n:'Transporte',ico:'🔄',color:'var(--text3)',present:false,desc:'Datos entre TRANSMI y NEXA sin capa de inteligencia'},
+      {n:'Talento',ico:'🧠',color:'var(--red)',present:true,desc:'Gestores senior tomando decisiones repetitivas que el algoritmo puede automatizar'},
+    ].map(m=>`<div style="background:${m.present?m.color+'12':'var(--surface)'};border:1px solid ${m.present?m.color+'30':'var(--border)'};border-radius:var(--r);padding:10px;text-align:center">
+      <div style="font-size:18px;margin-bottom:4px">${m.ico}</div>
+      <div style="font-size:11px;font-weight:700;color:${m.present?m.color:'var(--text3)'};margin-bottom:3px">${m.n}</div>
+      <div style="font-size:10px;color:var(--text3);line-height:1.4">${m.desc}</div>
+      ${m.present?`<div style="margin-top:5px;font-size:9px;font-family:var(--font-mono);color:${m.color}">● PRESENTE</div>`:'<div style="margin-top:5px;font-size:9px;font-family:var(--font-mono);color:var(--text3)">○ MENOR</div>'}
+    </div>`).join('')}
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Herramientas Lean aplicadas — mapeo con el modelo GYAR</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Herramienta Lean</th><th>Definición</th><th>Implementación en GYAR</th><th>Componente</th></tr></thead>
+      <tbody>
+        ${[
+          ['Kanban / Pull system','Producir solo lo que se necesita cuando se necesita','Cupo máximo de reactivaciones (8% capacidad). El sistema "tira" solo los expedientes que puede absorber, nunca empuja más de lo que la capacidad permite.','[C] Reactivaciones'],
+          ['Andon board','Señal visual de estado de la operación en tiempo real','El dashboard operativo con semáforo de KPIs y alertas proactivas. El supervisor ve el estado de toda la operación de un vistazo, como una línea de producción.','[D] Dashboard'],
+          ['Heijunka (nivelación)','Nivelar la carga de trabajo en volumen y tipo','El algoritmo de distribución equilibra la dificultad media entre los 39 gestores, no solo el número de expedientes. Nadie recibe solo expedientes fáciles ni solo difíciles.','[B] Algoritmo'],
+          ['Poka-yoke','Mecanismo que previene errores antes de que ocurran','El scoring automático elimina la posibilidad de que un expediente crítico sea gestionado tarde por error humano de priorización. Es un mecanismo anti-error estructural.','[A] Scoring'],
+          ['Takt time','Ritmo al que la producción debe coincidir con la demanda','Takt = Tiempo disponible / Demanda = 28.800 seg / 300 exp = 96 seg/expediente. Establece el ritmo objetivo de gestión por gestor.','[B] Algoritmo'],
+          ['Kaizen (mejora continua)','Mejora incremental y continua basada en datos','El feedback loop: resultados del día → recalibración de pesos del scoring → mejora de la cola del día siguiente. Cada jornada es más eficiente que la anterior.','[E] Plan MVP'],
+          ['5S — Estandarización','Estandarizar el proceso para que sea repetible y auditable','La función S(e) es el estándar de priorización. Todos los gestores trabajan con el mismo criterio objetivo, no con criterios individuales. Auditable y documentado.','[A] Scoring'],
+          ['VSM (Value Stream Mapping)','Mapear el flujo de valor para identificar desperdicios','Este mapa (tabla superior) muestra el flujo actual vs futuro e identifica las 6 actividades sin valor añadido que el modelo elimina.','[F] Lean (este documento)'],
+        ].map((r,i)=>`<tr style="${i%2?'background:var(--surface2)':''}"><td style="font-weight:600;color:var(--teal)">${r[0]}</td><td style="color:var(--text3)">${r[1]}</td><td style="color:var(--text2)">${r[2]}</td><td><span style="font-size:10px;padding:1px 6px;border-radius:8px;background:var(--teal-dim);color:var(--teal);font-family:var(--font-mono)">${r[3]}</span></td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Impacto cuantificado — reducción de muda</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+    <div class="kpi ok"><div class="kl">Tiempo de decisión eliminado</div><div class="kv">135 min</div><div class="ks">Por día · todo el equipo</div></div>
+    <div class="kpi ok"><div class="kl">Actividades sin valor eliminadas</div><div class="kv">6</div><div class="ks">De 6 identificadas · 100%</div></div>
+    <div class="kpi ok"><div class="kl">Cargas de trabajo liberadas</div><div class="kv">5</div><div class="ks">Equiv. a ~3.75 cargas/día</div></div>
+    <div class="kpi ok"><div class="kl">Flujo continuo logrado</div><div class="kv">Sí</div><div class="ks">Cola siempre priorizada y lista</div></div>
+  </div>
+</div>
+
+
+`;
+
+// ══════════════════════════════════════════════
+// TAB [G] — FORECAST
+// ══════════════════════════════════════════════
+TABS.forecast = () => `
+<div class="sec">
+  <div class="sl">Anticipación de carga operativa — Forecast D+1</div>
+  <div style="padding:10px 14px;background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.6">
+    <strong style="color:var(--teal)">Qué resuelve:</strong> la operación GYAR es reactiva — cada mañana descubre cuántos expedientes llegan. Con el módulo de forecasting, el supervisor sabe la víspera si mañana habrá exceso de capacidad o escasez, y puede actuar antes de que el problema ocurra. Implementación sin ML: media móvil ponderada de 5 días con umbrales de alerta.
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Simulador de forecasting — ajusta los datos históricos y observa la predicción</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-weight:500">Expedientes históricos (últimos 5 días) [EJEMPLO]</div>
+        ${['Día −5','Día −4','Día −3','Día −2','Día −1'].map((d,i)=>`
+        <div style="margin-bottom:11px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px">
+            <span>${d}</span><span id="fc-v${i}" style="font-family:var(--font-mono);color:var(--teal)">${[11800,12200,11500,12800,12100][i].toLocaleString()}</span>
+          </div>
+          <input type="range" id="fc-s${i}" min="9000" max="15000" step="100" value="${[11800,12200,11500,12800,12100][i]}" oninput="runForecast()">
+        </div>`).join('')}
+        <div style="padding:8px 10px;background:var(--bg);border-radius:var(--r);font-size:11px;color:var(--text3);margin-top:4px">
+          Fórmula: <span style="font-family:var(--font-mono);color:var(--teal)">F(D+1) = Σ(wᵢ × Eᵢ) / Σwᵢ</span><br>
+          Pesos: día más reciente × 5, luego × 4, × 3, × 2, × 1
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-weight:500">Predicción para mañana</div>
+        <div style="text-align:center;padding:20px;background:var(--bg);border-radius:var(--rl);border:1px solid var(--border);margin-bottom:12px">
+          <div id="fc-pred" style="font-size:42px;font-weight:800;font-family:var(--font-head);color:var(--teal)">12.120</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px">expedientes estimados D+1</div>
+        </div>
+        <div id="fc-kpis" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px"></div>
+        <div id="fc-alert" style="padding:9px 12px;border-radius:var(--r);font-size:12px;border:1px solid"></div>
+        <div style="margin-top:10px;padding:8px 10px;background:var(--bg);border-radius:var(--r);font-size:11px;color:var(--text3);line-height:1.6">
+          <strong style="color:var(--text2)">Umbral de alerta:</strong> si F(D+1) &gt; capacidad × 1.05 → alerta roja (exceso). Si F(D+1) &lt; capacidad × 0.90 → alerta azul (holgura). Si dentro del rango → verde (operación normal).
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Histórico semanal por tramo — distribución estimada D+1</div>
+  <div class="card">
+    <div id="fc-tramos" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Protocolo de actuación según forecast</div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Escenario</th><th>Condición</th><th>Alerta</th><th>Acción recomendada</th><th>Responsable</th></tr></thead>
+      <tbody>
+        ${[
+          ['Exceso crítico','F(D+1) > capacidad × 1.10','🔴 CRÍTICA','Solicitar gestores extra al día siguiente · Activar protocolo de overflow','Dirección operativa'],
+          ['Exceso moderado','F(D+1) entre 1.05 y 1.10 × capacidad','🟠 ATENCIÓN','Preparar redistribución de cargas · Priorizar tramo 3 desde primera hora','Supervisor'],
+          ['Operación normal','F(D+1) entre 0.90 y 1.05 × capacidad','🟢 NORMAL','Distribución estándar · Sin acción requerida','Coordinador'],
+          ['Holgura','F(D+1) < capacidad × 0.90','🔵 INFO','Oportunidad de reducir mora de días anteriores · Asignar cola acumulada','Supervisor'],
+          ['Alta variabilidad','Desv. estándar 5 días > 15% de la media','⚪ REVISAR','El patrón es irregular · Aumentar ventana a 10 días · Revisar causa externa','Analista datos'],
+        ].map((r,i)=>`<tr style="${i%2?'background:var(--surface2)':''}"><td style="font-weight:600;color:var(--text)">${r[0]}</td><td style="font-family:var(--font-mono);font-size:11px;color:var(--text3)">${r[1]}</td><td>${r[2]}</td><td style="color:var(--text2)">${r[3]}</td><td style="color:var(--text3)">${r[4]}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+`;
+
+// ══════════════════════════════════════════════
+// TAB [H] — KPIs RETO
+// ══════════════════════════════════════════════
+TABS.kpis = () => `
+<div class="sec">
+  <div class="sl">KPIs del reto — comparativa antes/después/con ML</div>
+  <div style="padding:10px 14px;background:var(--teal-dim);border:1px solid var(--teal-mid);border-radius:var(--r);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.6">
+    El reto define exactamente dos KPIs de éxito (diapositiva 7): <strong style="color:var(--teal)">% expedientes gestionados antes del día 60</strong> y <strong style="color:var(--teal)">productividad: expedientes gestionados/gestor/día</strong>. Esta pestaña responde directamente a ambos con tres escenarios: situación actual, con modelo v1 (reglas) y con modelo ML.
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">KPI 1 — % expedientes gestionados antes del día 60</div>
+  <div style="overflow-x:auto;margin-bottom:14px">
+    <table class="tbl">
+      <thead><tr><th>Escenario</th><th>% antes día 60</th><th>Expedientes en rango</th><th>Expedientes que alcanzan mora</th><th>Mejora vs actual</th></tr></thead>
+      <tbody>
+        ${[
+          {esc:'Situación actual (sin modelo)',pct:'74%',en:'8.658 / día',mora:'Línea base',mejora:'—',col:'var(--red)'},
+          {esc:'Modelo v1 — Scoring por reglas',pct:'80%',en:'9.360 / día',mora:'−15% vs actual',mejora:'+6 pts',col:'var(--amber)'},
+          {esc:'Modelo v2 — ML supervisado (XGBoost)',pct:'85%',en:'9.945 / día',mora:'−27% vs actual',mejora:'+11 pts',col:'var(--teal)'},
+        ].map((r,i)=>`<tr style="${i===2?'background:var(--teal-dim)':i%2?'background:var(--surface2)':''}">
+          <td style="font-weight:${i===2?'600':'400'};color:var(--text)">${r.esc}</td>
+          <td style="font-family:var(--font-mono);font-size:16px;font-weight:700;color:${r.col}">${r.pct}</td>
+          <td style="font-family:var(--font-mono);color:var(--text2)">${r.en}</td>
+          <td style="color:${i===0?'var(--text3)':'var(--teal)'}">${r.mora}</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:${r.col}">${r.mejora}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+    ${[{l:'Actual',v:'74%',c:'var(--red)',w:74},{l:'Con reglas v1',v:'80%',c:'var(--amber)',w:80},{l:'Con ML v2',v:'85%',c:'var(--teal)',w:85}].map(s=>`
+    <div style="background:var(--bg);border-radius:var(--r);padding:12px;border:1px solid var(--border);text-align:center">
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px">${s.l}</div>
+      <div style="background:var(--surface);border-radius:4px;height:8px;overflow:hidden;margin-bottom:6px"><div style="width:${s.w}%;height:100%;background:${s.c};border-radius:4px"></div></div>
+      <div style="font-size:22px;font-weight:800;font-family:var(--font-head);color:${s.c}">${s.v}</div>
+    </div>`).join('')}
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">KPI 2 — Productividad: expedientes gestionados / gestor / día</div>
+  <div style="overflow-x:auto;margin-bottom:14px">
+    <table class="tbl">
+      <thead><tr><th>Escenario</th><th>Exp./gestor/día efectivos</th><th>Tiempo en decisión</th><th>Tiempo en gestión real</th><th>Eficiencia</th></tr></thead>
+      <tbody>
+        ${[
+          {esc:'Situación actual',exp:'~268 efectivos',dec:'45 min/día en decisiones',gest:'195 min/día en gestión real',ef:'62%'},
+          {esc:'Modelo v1 — Reglas',exp:'~291 efectivos',dec:'< 5 min/día',gest:'235 min/día en gestión real',ef:'78%'},
+          {esc:'Modelo v2 — ML',exp:'~300 efectivos',dec:'< 2 min/día',gest:'248 min/día en gestión real',ef:'83%'},
+        ].map((r,i)=>`<tr style="${i===2?'background:var(--teal-dim)':i%2?'background:var(--surface2)':''}">
+          <td style="font-weight:${i===2?'600':'400'};color:var(--text)">${r.esc}</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:${i===2?'var(--teal)':i===1?'var(--amber)':'var(--red)'}">${r.exp}</td>
+          <td style="color:var(--text3)">${r.dec}</td>
+          <td style="color:var(--text2)">${r.gest}</td>
+          <td style="font-family:var(--font-mono);font-weight:700;color:${i===2?'var(--teal)':i===1?'var(--amber)':'var(--red)'}">${r.ef}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div style="padding:10px 14px;background:var(--surface);border-radius:var(--r);font-size:11px;color:var(--text3);line-height:1.7;border:1px solid var(--border)">
+    <strong style="color:var(--text2)">Cómo se calcula la diferencia:</strong> la capacidad nominal es 300 exp/gestor/día. Pero en la situación actual, 45 min de cada jornada de ~5h se dedican a decisiones manuales (15% del tiempo). Esto reduce la capacidad efectiva a ~255 exp/día. Con el modelo v1, el tiempo de decisión cae a &lt;5 min, liberando ~40 expedientes adicionales por gestor. Con ML, la optimización de la secuencia añade ~10 más.
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Cómo se adapta el modelo a la complejidad dinámica del proceso</div>
+  <div style="padding:10px 14px;background:var(--surface);border-radius:var(--r);font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6;border:1px solid var(--border)">
+    La diapositiva 6 del reto describe la complejidad real: specialización por tramos, bandeja compartida, autoasignación, expedientes que cambian y reaparecen. El modelo responde a cada dimensión:
+  </div>
+  <div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr><th>Situación de complejidad</th><th>Qué genera sin modelo</th><th>Cómo responde el modelo</th></tr></thead>
+      <tbody>
+        ${[
+          ['Expediente cambia de tramo (ej: pasa de 29 a 31 días)','Su prioridad no se actualiza hasta la revisión manual siguiente (puede ser al día siguiente)','El score se recalcula automáticamente en el siguiente ciclo de ingesta. Si el cambio de tramo eleva el score a CRÍTICO, entra en la cola urgente del día siguiente sin intervención.'],
+          ['Entrada de lote extra de TRANSMI a las 14h','El supervisor debe re-evaluar manualmente toda la priorización de la tarde','El sistema lanza un recálculo parcial. Los expedientes nuevos con score ≥ 8 entran en la cola urgente intraday. El resto se incorpora a la cola del día siguiente.'],
+          ['Gestor con autoasignación termina antes de su cuota','Puede coger expedientes fáciles discrecionalmente, generando desequilibrio','El algoritmo detecta al gestor con menor carga y le asigna el siguiente expediente de la cola global, respetando especialización por tramo y equidad de dificultad.'],
+          ['Reactivación constante de mismo expediente','Consume capacidad sin resultado, genera frustración en el gestor','El escalado automático (1×→4×+) cambia la estrategia: en la 4ª reactivación deriva al supervisor con toda la trazabilidad del historial para decisión cualificada.'],
+          ['Casos críticos cercanos a mora durante el día','El supervisor no los detecta hasta la revisión periódica (puede ser tarde)','El dashboard monitoriza en tiempo real expedientes con días > 85. Si uno pasa ese umbral durante el día, se dispara alerta inmediata sin esperar al ciclo nocturno.'],
+          ['Bandeja compartida sin criterio unificado','Cada gestor prioriza según su criterio personal, sin consistencia de equipo','La función S(e) es el criterio único, objetivo y compartido para todos los gestores. La bandera de "gestionado por X" queda registrada en NEXA para trazabilidad.'],
+        ].map((r,i)=>`<tr style="${i%2?'background:var(--surface2)':''}"><td style="font-weight:500;color:var(--amber)">${r[0]}</td><td style="color:var(--text3)">${r[1]}</td><td style="color:var(--teal)">${r[2]}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Política de cuotas por tramo — componente 3 del reto</div>
+  <div style="overflow-x:auto;margin-bottom:10px">
+    <table class="tbl">
+      <thead><tr><th>Tramo</th><th>Días impago</th><th>% capacidad reservada</th><th>Exp./día estimados</th><th>Justificación</th></tr></thead>
+      <tbody>
+        ${[
+          {tr:'Tramo 1',d:'1–30 días',pct:'45%',exp:'~5.265',just:'Mayor volumen, menor urgencia. Se gestiona en flujo continuo.'},
+          {tr:'Tramo 2',d:'31–60 días',pct:'32%',exp:'~3.744',just:'Urgencia media-alta. Precisión en gestión requerida.'},
+          {tr:'Tramo 3',d:'61–90 días',pct:'15%',exp:'~1.755',just:'Alta prioridad, bajo volumen. Gestores especializados.'},
+          {tr:'Reactivaciones',d:'Cualquier tramo',pct:'8%',exp:'≤ 936 (cupo)',just:'Cupo anti-colapso. Excedente al día siguiente.'},
+        ].map((r,i)=>`<tr style="${i%2?'background:var(--surface2)':''}"><td style="font-weight:600;color:var(--teal)">${r.tr}</td><td style="font-family:var(--font-mono)">${r.d}</td><td style="font-family:var(--font-mono);font-weight:700;color:var(--amber)">${r.pct}</td><td style="font-family:var(--font-mono)">${r.exp}</td><td style="color:var(--text3)">${r.just}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div style="padding:10px 14px;background:var(--surface);border-radius:var(--r);font-size:11px;color:var(--text3);line-height:1.7;border:1px solid var(--border)">
+      <strong style="color:var(--text2)">Secuenciación intraday:</strong> 8:00h inicio → CRÍTICOS (score ≥ 8) primero, todos los tramos · 10:00h → ALTOS (6–7.9) · 12:00h recalibración si urgentes agotados y quedan MEDIOS sin asignar · 15:00h → cierre de cuotas, excedente a cola mañana.
+    </div>
+    <div style="padding:10px 14px;background:var(--surface);border-radius:var(--r);font-size:11px;color:var(--text3);line-height:1.7;border:1px solid var(--border)">
+      <strong style="color:var(--text2)">Especialización por tramo:</strong> los gestores se especializan en un tramo principal pero tienen capacidad de gestionar otros si su cuota principal está agotada. El algoritmo respeta primero la especialización, luego optimiza por dificultad.
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sl">Feedback loop — ciclo cerrado de aprendizaje</div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-bottom:12px">
+    ${[
+      {n:'1',t:'Gestión',d:'Gestor registra resultado en NEXA',c:'var(--teal)'},
+      {n:'2',t:'Extracción',d:'Sistema extrae resultado y tiempo invertido',c:'var(--blue)'},
+      {n:'3',t:'Análisis',d:'Comparar score asignado vs resultado real',c:'var(--amber)'},
+      {n:'4',t:'Calibración',d:'Ajustar pesos w₁–w₄ si hay desviación',c:'var(--amber)'},
+      {n:'5',t:'Cola mejorada',d:'Próxima jornada con scoring optimizado',c:'var(--teal)'},
+    ].map((s,i)=>`<div style="background:${s.c}12;border:1px solid ${s.c}25;padding:10px 8px;text-align:center;${i===0?'border-radius:var(--r) 0 0 var(--r)':i===4?'border-radius:0 var(--r) var(--r) 0':''}">
+      <div style="font-size:18px;font-weight:800;font-family:var(--font-head);color:${s.c};margin-bottom:3px">${s.n}</div>
+      <div style="font-size:11px;font-weight:600;color:${s.c};margin-bottom:3px">${s.t}</div>
+      <div style="font-size:10px;color:var(--text3);line-height:1.4">${s.d}</div>
+      ${i<4?`<div style="font-size:14px;color:${s.c};margin-top:5px">→</div>`:'<div style="font-size:14px;color:'+s.c+';margin-top:5px">↺</div>'}
+    </div>`).join('')}
+  </div>
+  <div style="padding:8px 14px;background:var(--teal-dim);border-radius:var(--r);border:1px solid var(--teal-mid);font-size:11px;color:var(--text2)">
+    <strong style="color:var(--teal)">Frecuencia:</strong> calibración semanal en fase 1 (manual, supervisor + analista). Mensual y automatizada en fase 2 (reentrenamiento ML). El ciclo es el mecanismo Kaizen del sistema: cada iteración produce una operación más eficiente.
+  </div>
+</div>
+`;
+
+// ═══════════════════════════════════════════════════
+// ROUTER — UPDATED
+// ═══════════════════════════════════════════════════
+function goTab(id) {
+  document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  const main=document.getElementById('main');
+  main.style.animation='none';main.innerHTML=TABS[id]();
+  void main.offsetHeight;main.style.animation='';
+  if(id==='scoring'){recalcScoring();}
+  if(id==='algoritmo'){simData();}
+  if(id==='forecast'){setTimeout(runForecast,50);}
+}
+
+function openVSM(title, detail) {
+  document.getElementById('vsm-title').textContent = title;
+  document.getElementById('vsm-body').innerHTML = detail.replace(/&#39;/g,"'");
+  document.getElementById('modal-vsm').style.display = 'flex';
+}
+
+function runForecast() {
+  const vals = [0,1,2,3,4].map(i => {
+    const v = parseInt(document.getElementById('fc-s'+i).value);
+    document.getElementById('fc-v'+i).textContent = v.toLocaleString();
+    return v;
+  });
+  const weights = [1,2,3,4,5];
+  const weighted = vals.reduce((s,v,i) => s + v*weights[i], 0);
+  const sumW = weights.reduce((a,b)=>a+b,0);
+  const pred = Math.round(weighted / sumW);
+  const cap = 11700;
+  const ratio = pred / cap;
+  document.getElementById('fc-pred').textContent = pred.toLocaleString();
+  const col = ratio > 1.05 ? 'var(--red)' : ratio < 0.90 ? 'var(--blue)' : 'var(--teal)';
+  document.getElementById('fc-pred').style.color = col;
+  const gap = pred - cap;
+  const std = Math.round(Math.sqrt(vals.reduce((s,v)=>s+Math.pow(v-pred,2),0)/5));
+  document.getElementById('fc-kpis').innerHTML = [
+    {l:'Capacidad total',v:cap.toLocaleString(),c:'var(--text)'},
+    {l:'Gap estimado',v:(gap>0?'+':'')+gap.toLocaleString(),c:gap>0?'var(--red)':'var(--teal)'},
+    {l:'Ratio vs capacidad',v:(ratio*100).toFixed(1)+'%',c:col},
+    {l:'Desv. estándar 5d',v:std.toLocaleString(),c:'var(--text3)'},
+  ].map(k=>`<div style="background:var(--bg);border-radius:var(--r);padding:8px 10px;border:1px solid var(--border)"><div style="font-size:10px;color:var(--text3);margin-bottom:2px">${k.l}</div><div style="font-size:16px;font-weight:700;font-family:var(--font-head);color:${k.c}">${k.v}</div></div>`).join('');
+  const alerts = {
+    high:{msg:'Exceso de capacidad previsto. Preparar gestores adicionales o protocolo de overflow para manana.',bg:'var(--red-dim)',bc:'var(--red-mid)',col:'#F09090'},
+    mid: {msg:'Capacidad moderadamente excedida. Redistribuir cargas y priorizar tramo critico desde primera hora.',bg:'var(--amber-dim)',bc:'var(--amber-mid)',col:'#F0C070'},
+    ok:  {msg:'Operacion dentro de parametros normales. Distribucion estandar. Sin accion requerida.',bg:'var(--teal-dim)',bc:'var(--teal-mid)',col:'#60DDB0'},
+    low: {msg:'Holgura de capacidad. Oportunidad para gestionar backlog acumulado de dias anteriores.',bg:'var(--blue-dim)',bc:'var(--blue-mid)',col:'#90C8FF'},
+  };
+  const al = ratio>1.10?alerts.high:ratio>1.05?alerts.mid:ratio<0.90?alerts.low:alerts.ok;
+  const alEl = document.getElementById('fc-alert');
+  alEl.style.background=al.bg; alEl.style.borderColor=al.bc; alEl.style.color=al.col;
+  alEl.textContent=al.msg;
+  const dist = [{l:'Tramo 1-30',p:.42},{l:'Tramo 31-60',p:.33},{l:'Tramo 61-90',p:.19},{l:'> 90 dias',p:.06}];
+  const colors = ['var(--teal)','var(--amber)','var(--red)','#8B1A1A'];
+  document.getElementById('fc-tramos').innerHTML = dist.map((t,i)=>{
+    const n = Math.round(pred * t.p);
+    return '<div style="display:grid;grid-template-columns:90px 1fr 70px 70px;align-items:center;gap:10px;font-size:12px"><span style="color:var(--text3);font-family:var(--font-mono)">'+t.l+'</span><div style="background:var(--bg2);border-radius:4px;height:8px;overflow:hidden"><div style="width:'+(t.p*100)+'%;height:100%;border-radius:4px;background:'+colors[i]+'"></div></div><span style="font-family:var(--font-mono);font-size:11px;color:'+colors[i]+';text-align:right">'+n.toLocaleString()+'</span><span style="font-size:10px;color:var(--text3);text-align:right">'+(t.p*100).toFixed(0)+'%</span></div>';
+  }).join('');
+}
+
+goTab('dashboard');
+
+</script>
+</body>
+</html>
